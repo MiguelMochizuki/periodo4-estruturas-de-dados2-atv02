@@ -8,9 +8,9 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Gomes. Meta: nota 10.
 ## Estado atual
 
 - `src/` e `include/` contêm a B+ fornecida (`bmais`, `pilha`), sem alterações.
-- Existem `video_abrir`/`video_total_frames` (módulo `video_bmais`), o gerador de
-  B+ sintética (`gerador`) e o `Makefile` com `make test`. Faltam `obter_frame`,
-  recuperador e player.
+- Existem `video_abrir`/`video_total_frames` (módulo `video_bmais`), `obter_frame`, o gerador de
+  B+ sintética (`gerador`) e o `Makefile` com `make test`. Falta o
+  recuperador e o player.
 - O `arquivo.dat` (vídeo real) não é versionado. Baixe-o e coloque em `docs/`,
   junto do `docs/raizABM.dat` (índice do nó raiz, já versionado).
 

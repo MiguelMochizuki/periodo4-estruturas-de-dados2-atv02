@@ -2,6 +2,7 @@
 #include "bmais.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 struct video_bmais_t {
 	BMais arvore;
@@ -76,4 +77,21 @@ size_t video_tamanho_frame(const VideoBMais *v)
 int video_total_frames(const VideoBMais *v)
 {
 	return v->total_frames;
+}
+
+int obter_frame(VideoBMais *v, int n, unsigned char *dst)
+{
+	int chaves_por_frame = (int)((v->tamanho_frame + 1023) / 1024);
+	size_t copiados = 0;
+	int i;
+
+	for (i = 0; i < chaves_por_frame; i++) {
+		tItem item;
+
+		if (!bmais_buscar(&v->arvore, n * chaves_por_frame + i, &item))
+			return 0;
+		memcpy(dst + copiados, item.dados, (size_t)item.tamanhoDados);
+		copiados += (size_t)item.tamanhoDados;
+	}
+	return copiados == v->tamanho_frame;
 }
