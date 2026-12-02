@@ -11,7 +11,7 @@
 int main(int argc, char **argv)
 {
 	FILE *saida;
-	long bytes;
+	long long bytes;
 
 	if (argc != 4) {
 		fprintf(stderr, "uso: %s dados raiz saida (\"-\" para stdout)\n", argv[0]);
@@ -29,6 +29,6 @@ int main(int argc, char **argv)
 		fprintf(stderr, "falha ao recuperar o arquivo\n");
 		return 1;
 	}
-	fprintf(stderr, "%ld bytes recuperados\n", bytes);
+	fprintf(stderr, "%lld bytes recuperados\n", bytes);
 	return 0;
 }

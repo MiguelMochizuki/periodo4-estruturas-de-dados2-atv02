@@ -5,12 +5,13 @@
 
 #define BLOCO 4096
 
-long recuperar_arquivo(const char *dados, const char *raiz, FILE *saida)
+long long recuperar_arquivo(const char *dados, const char *raiz, FILE *saida)
 {
 	BMais arvore;
 	tItem *itens = malloc(BLOCO * sizeof *itens);
-	long total = 0;
+	long long total = 0;
 	int proxima = 0;
+	int ok = 1;
 	int lidos, i;
 
 	if (!itens)
@@ -19,20 +20,22 @@ long recuperar_arquivo(const char *dados, const char *raiz, FILE *saida)
 		free(itens);
 		return -1;
 	}
-	while ((lidos = bmais_ler_faixa(&arvore, proxima, itens, BLOCO)) > 0) {
-		for (i = 0; i < lidos; i++) {
+	while (ok && (lidos = bmais_ler_faixa(&arvore, proxima, itens, BLOCO)) > 0) {
+		for (i = 0; ok && i < lidos; i++) {
 			size_t n = (size_t)itens[i].tamanhoDados;
 
-			if (fwrite(itens[i].dados, 1, n, saida) != n) {
-				total = -1;
-				goto fim;
-			}
-			total += (long)n;
+			ok = itens[i].chave == proxima + i
+				&& itens[i].tamanhoDados >= 0 && n <= sizeof itens[i].dados
+				&& fwrite(itens[i].dados, 1, n, saida) == n;
+			total += (long long)n;
 		}
-		proxima = itens[lidos - 1].chave + 1;
+		proxima += lidos;
+		if (lidos < BLOCO)
+			break;
 	}
-fim:
+	if (lidos < 0 || proxima == 0)
+		ok = 0;
 	bmais_fechar(&arvore);
 	free(itens);
-	return total;
+	return ok ? total : -1;
 }
