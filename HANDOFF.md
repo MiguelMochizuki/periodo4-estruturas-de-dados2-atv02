@@ -39,8 +39,8 @@ Um issue por entregável no GitHub:
 - Desenvolvimento orientado a testes (red, depois green, um teste por vez).
   Os pontos de teste (interfaces públicas) são combinados no issue antes de
   escrever o teste.
-- Documentação do código: convenção (docstrings/Doxygen) a fechar no começo do
-  desenvolvimento e registrar em `CONTRIBUTING.md`.
+- Documentação do código em Doxygen com tags, comentários em português, tabs
+  reais para indentar. Detalhes e exemplos em `CONTRIBUTING.md`.
 
 ## Quem está com o quê
 
