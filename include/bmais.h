@@ -37,7 +37,8 @@ bool bmais_buscar(BMais *arvore, int chave, tItem *item);
  * @param chave  primeira chave a copiar
  * @param itens  vetor do chamador, com espaço para max itens
  * @param max    quantidade máxima de itens a copiar
- * @return quantidade copiada; 0 se chave não existe
+ * @return quantidade copiada (0 se a árvore está vazia, chave não existe ou max <= 0);
+ *         -1 se uma leitura de nó falhar, o que não se confunde com o fim da árvore
  */
 int bmais_ler_faixa(BMais *arvore, int chave, tItem *itens, int max);
 

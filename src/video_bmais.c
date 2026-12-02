@@ -38,11 +38,14 @@ static int ultima_chave(BMais *arvore)
 VideoBMais *video_abrir(const char *dados, const char *raiz,
 		int largura, int altura)
 {
-	VideoBMais *v = malloc(sizeof *v);
+	VideoBMais *v;
 	tItem ultimo;
 	int chave;
 	int chaves_por_frame;
 
+	if (largura <= 0 || altura <= 0)
+		return NULL;
+	v = malloc(sizeof *v);
 	if (!v)
 		return NULL;
 	v->itens = NULL;
@@ -74,6 +77,8 @@ VideoBMais *video_abrir(const char *dados, const char *raiz,
 
 void video_fechar(VideoBMais *v)
 {
+	if (!v)
+		return;
 	bmais_fechar(&v->arvore);
 	free(v->itens);
 	free(v);
@@ -102,11 +107,14 @@ int obter_frame(VideoBMais *v, int n, unsigned char *dst)
 			!= v->chaves_por_frame)
 		return 0;
 	for (i = 0; i < v->chaves_por_frame; i++) {
-		if (v->itens[i].chave != base + i)
+		int tamanho = v->itens[i].tamanhoDados;
+
+		if (v->itens[i].chave != base + i || tamanho < 0
+				|| (size_t)tamanho > sizeof v->itens[i].dados
+				|| copiados + (size_t)tamanho > v->tamanho_frame)
 			return 0;
-		memcpy(dst + copiados, v->itens[i].dados,
-				(size_t)v->itens[i].tamanhoDados);
-		copiados += (size_t)v->itens[i].tamanhoDados;
+		memcpy(dst + copiados, v->itens[i].dados, (size_t)tamanho);
+		copiados += (size_t)tamanho;
 	}
 	return copiados == v->tamanho_frame;
 }
