@@ -1,0 +1,307 @@
+\documentclass[12pt,a4paper,oneside]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[provide=*,brazilian]{babel}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathptmx}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{indentfirst}
+\usepackage{url}
+\usepackage{tocloft}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage{csquotes}
+\usepackage{xcolor}
+\usepackage[%
+    colorlinks=false,
+    pdfborder={0 0 1},
+    linkbordercolor=red,
+    citebordercolor=red,
+    urlbordercolor=red,
+    filebordercolor=red,
+    bookmarks=true,
+    bookmarksopen=true,
+    pdfpagemode=UseOutlines,
+    pdftitle={Recuperação de Vídeo em Árvore B+: Aplicação e Processo de Desenvolvimento},
+    pdfauthor={Miguel Mochizuki Silva; Arthur Gomes; Leudo Neto}
+]{hyperref}
+
+
+
+\geometry{
+    a4paper,
+    top=3cm,
+    bottom=2cm,
+    left=3cm,
+    right=2cm,
+    headheight=1.5cm,
+    headsep=0.5cm,
+    footskip=1.5cm
+}
+
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+
+\titleformat{\section}
+  {\newpage\normalfont\bfseries\MakeUppercase}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\normalfont\bfseries}{\thesubsubsection}{1em}{}
+
+\newcommand{\tituloSemNumero}[1]{%
+  \begingroup
+  \titleformat{\section}{\normalfont\bfseries\MakeUppercase\centering}{}{0pt}{}
+  \section*{#1}
+  \endgroup
+}
+
+\setlist[itemize]{
+    label=\textbullet,
+    leftmargin=1.25cm,
+    itemsep=0pt,
+    topsep=0pt,
+}
+\setlist[enumerate,1]{
+    label=\arabic*),
+    leftmargin=1.25cm,
+    topsep=0pt,
+}
+\setlist[enumerate,2]{
+    label=\alph*),
+    leftmargin=2.5cm
+}
+\setlist[enumerate,3]{
+    label=\roman*),
+    leftmargin=3.5cm
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\renewcommand{\contentsname}{SUMÁRIO}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsubsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsubsubsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsubsecfont}{\normalfont}
+\renewcommand{\cftsubsubsecfont}{\normalfont}
+\renewcommand{\cftsecpagefont}{\normalfont}
+\renewcommand{\cftsubsecpagefont}{\normalfont}
+\renewcommand{\cftsubsubsecpagefont}{\normalfont}
+\renewcommand{\cftsecindent}{0pt}
+\renewcommand{\cftsubsecindent}{0pt}
+\renewcommand{\cftsubsubsecindent}{0pt}
+\setlength{\cftbeforesecskip}{0pt}
+\setlength{\cftbeforesubsecskip}{0pt}
+\setlength{\cftbeforesubsubsecskip}{0pt}
+
+\makeatletter
+\let\oldtableofcontents\tableofcontents
+\renewcommand{\tableofcontents}{%
+    \begingroup
+    \titleformat{\section}
+        {\normalfont\bfseries\MakeUppercase\centering}
+        {}{0pt}{}
+    \section*{\contentsname}
+    \thispagestyle{empty}
+    \begin{singlespace}
+    \@starttoc{toc}
+    \end{singlespace}
+    \endgroup
+}
+\makeatother
+
+\newcommand{\adicionarAoTOC}[1]{%
+    \addcontentsline{toc}{section}{\MakeUppercase{#1}}%
+}
+
+
+% Trecho ainda a completar pelo grupo: aparece em vermelho no PDF.
+\newcommand{\pendente}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+
+% ============================================================
+% CAPA
+% ============================================================
+\begin{titlepage}
+\centering
+
+\textbf{\MakeUppercase{Universidade Federal da Paraíba}}\\
+\textbf{\MakeUppercase{Centro de Informática}}\\
+\textbf{\MakeUppercase{Coordenação do Curso de Ciência da Computação}}
+
+\vspace{3\baselineskip}
+
+\textbf{MIGUEL MOCHIZUKI SILVA}\\
+\textbf{ARTHUR GOMES}\\
+\textbf{LEUDO NETO}
+
+\vspace{9\baselineskip}
+
+\textbf{\MakeUppercase{Recuperação de Vídeo em Árvore B+:}}\\
+Aplicação e Processo de Desenvolvimento
+
+\vspace{12\baselineskip}
+
+\vfill
+
+João Pessoa\\
+2026
+
+\end{titlepage}
+
+% ============================================================
+% FOLHA DE ROSTO
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\textbf{MIGUEL MOCHIZUKI SILVA}\\
+\textbf{ARTHUR GOMES}\\
+\textbf{LEUDO NETO}
+
+\vspace{13\baselineskip}
+
+\textbf{\MakeUppercase{Recuperação de Vídeo em Árvore B+:}}\\
+Aplicação e Processo de Desenvolvimento
+
+\vspace{6\baselineskip}
+
+\begin{flushright}
+\begin{minipage}{7.5cm}
+\setstretch{1.0}
+\footnotesize
+Trabalho apresentado como requisito parcial de avaliação da disciplina de Estruturas de Dados e Algoritmos II, do Curso de Ciência da Computação do Centro de Informática da Universidade Federal da Paraíba.\\[6pt]
+Orientador: Prof. Lincoln David Nery e Silva
+\end{minipage}
+\end{flushright}
+
+\vfill
+
+João Pessoa\\
+2026
+
+\end{titlepage}
+
+% ============================================================
+% RESUMO
+% ============================================================
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+  {\normalfont\bfseries\MakeUppercase{Resumo}}
+  \bigskip
+\end{center}
+
+\noindent O presente trabalho descreve uma aplicação em C que recupera um vídeo yuv420p sem compressão, de resolução 3840 por 2160 e 30 quadros por segundo, armazenado em uma árvore B+ em disco. Cada chave da árvore guarda até 1.024 bytes do vídeo, e as chaves começam em 0 e crescem de 1 em 1, de modo que um quadro ocupa 12.150 chaves consecutivas. A árvore é a implementação em C fornecida na disciplina, com nós de tamanho fixo gravados em um arquivo de dados, o índice da raiz em um arquivo separado e folhas encadeadas. A recuperação lê as chaves em ordem e recria o arquivo, e o acesso por quadro usa uma função de leitura de faixas, acrescentada à árvore, que desce até a folha uma única vez e segue o encadeamento das folhas. Em uma árvore sintética com quadros 4K, essa leitura reduziu o tempo por quadro de cerca de 170 ms, com uma busca por chave, para cerca de 5 ms. \pendente{Completar com o player SDL e as funcionalidades extras quando estiverem prontos.} O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+
+\bigskip
+
+\noindent \textbf{Palavras-chave}: árvore B+; recuperação de arquivo; vídeo yuv420p; leitura sequencial; testes automatizados.
+
+% ============================================================
+% ABSTRACT
+% ============================================================
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+  {\normalfont\bfseries\MakeUppercase{Abstract}}
+  \bigskip
+\end{center}
+
+\noindent This work describes a C application that recovers an uncompressed yuv420p video, 3840 by 2160 pixels at 30 frames per second, stored in an on-disk B+ tree. Each key holds up to 1,024 bytes of the video, and keys start at 0 and grow by 1, so one frame spans 12,150 consecutive keys. The tree is the C implementation supplied in the course, with fixed-size nodes written to a data file, the root index in a separate file, and linked leaves. Recovery reads the keys in order and recreates the file, and frame access uses a range-read function added to the tree, which descends to the leaf only once and follows the leaf links. On a synthetic tree with 4K frames, this read cut the time per frame from about 170 ms, with one search per key, to about 5 ms. \pendente{Complete with the SDL player and the extra features once they are ready.} The source code is available at \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+
+\bigskip
+
+\noindent \textbf{Keywords}: B+ tree; file recovery; yuv420p video; sequential read; automated tests.
+
+% ============================================================
+% SUMÁRIO
+% ============================================================
+\clearpage
+\tableofcontents
+\thispagestyle{empty}
+
+% ============================================================
+% TEXTO
+% ============================================================
+\clearpage
+\pagestyle{fancy}
+
+\section{\textbf{INTRODUÇÃO}}
+
+O trabalho parte de um arquivo binário que contém uma árvore B+ armazenando um vídeo yuv420p sem compressão, com resolução de 3840 por 2160 pixels e 30 quadros por segundo. As chaves, que carregam as partes do arquivo, começam em 0 e incrementam de 1 em 1. A tarefa é recuperar e usar o conteúdo do vídeo. O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+
+A aplicação, escrita em C99 com \texttt{Makefile}, tem três partes: um recuperador, que recria o arquivo de vídeo a partir das chaves; um módulo de leitura por quadro, \texttt{obter\_frame}, que entrega os bytes de um quadro lendo direto da árvore; e um gerador de árvores sintéticas, usado nos testes e nas medições. \pendente{Acrescentar o player SDL e as funcionalidades extras quando estiverem prontos.}
+
+\section{\textbf{ESTRUTURAS DE DADOS}}
+
+A árvore B+ é a implementação em C fornecida na disciplina. Cada nó é uma estrutura de tamanho fixo (\texttt{tNo}, 104.016 bytes) gravada em posição calculada no arquivo de dados, com até 100 itens e 101 filhos. Cada item (\texttt{tItem}, 1.032 bytes) guarda a chave, até 1.024 bytes de dados e o tamanho real desses dados. O índice do nó raiz fica em um arquivo separado. Os dados ficam só nas folhas, e as folhas são encadeadas por um ponteiro para a próxima. Nas inserções e remoções, uma pilha de passos (\texttt{Pilha}) guarda o caminho da raiz até a folha, para propagar divisões e fusões de nós de volta aos ancestrais. O formato em disco depende dessas constantes e não foi alterado.
+
+Um quadro 4K em yuv420p tem $3840 \times 2160 \times 3/2 = 12.441.600$ bytes, o que dá 12.150 chaves de 1.024 bytes. Em geral, um quadro ocupa $\lceil \text{tamanho}/1024 \rceil$ chaves, e o quadro $n$ começa na chave $n$ vezes esse número.
+
+\section{\textbf{TÉCNICAS}}
+
+A função de busca da árvore desce da raiz até a folha a cada chamada e lê o nó inteiro em cada nível, cerca de 104 KB. Ler um quadro chave a chave significa 12.150 buscas e alguns gigabytes copiados para entregar 12 MB. Para evitar isso, acrescentamos à árvore uma função de leitura de faixas, \texttt{bmais\_ler\_faixa}, que desce até a folha da primeira chave uma única vez e segue o ponteiro das folhas, lendo cada folha uma vez e copiando seus itens consecutivos. A função só foi acrescentada: as funções existentes e o formato em disco não mudaram. Ela devolve $-1$ quando uma leitura de nó falha, para que o fim da árvore não seja confundido com um erro.
+
+O \texttt{obter\_frame} fica sobre essa função. Cada identificador de vídeo (\texttt{VideoBMais}) tem sua própria instância da árvore e uma área de trabalho de um quadro, de modo que uma thread por identificador é segura. Ao abrir, a aplicação descobre sozinha o total de quadros: procura a última chave por busca exponencial seguida de binária, o que pressupõe chaves contíguas, e recusa árvores cujo último quadro esteja incompleto. A leitura valida o tamanho de cada item antes de copiar.
+
+O recuperador não depende da largura nem da altura. Ele lê as chaves a partir da 0, em blocos de 4.096 itens, e escreve em ordem os bytes de cada uma. Falha se a árvore não tiver a chave 0, se uma chave faltar dentro de um bloco ou se uma leitura ou escrita falhar, em vez de gravar um arquivo truncado como se estivesse completo. \pendente{Descrever o cache de quadros (tabela de dispersão com LRU) e o player quando existirem.}
+
+\section{\textbf{RESULTADOS}}
+
+As medições usaram uma árvore sintética com quadros 3840 por 2160, gerada pelo próprio projeto, com o arquivo já no cache de página do sistema operacional (processador de 12 núcleos). O benchmark lê 30 quadros em sequência.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Cenário} & \textbf{Busca por chave} & \textbf{Leitura de faixa} \\
+\hline
+1 leitor & $\approx$ 170 ms/quadro & $\approx$ 5 a 6 ms/quadro \\
+4 leitores em paralelo & $\approx$ 16 quadros/s no total & $\approx$ 95 quadros/s cada \\
+\hline
+\end{tabular}
+\caption{Tempo de leitura de quadros 4K em árvore sintética.}
+\end{table}
+
+A leitura de faixas ficou cerca de 30 vezes mais rápida em leitura sequencial, e a meta de 30 quadros por segundo corresponde a 33 ms por quadro. A recuperação de um vídeo sintético 4K de 30 quadros escreveu 373.248.000 bytes em 0,22 s, com o SHA-256 igual ao esperado pelo gerador. Esses números valem para o arquivo em memória. \pendente{Medir com o arquivo real do professor, com o cache de página frio, e conferir que o tamanho recuperado seja o número de quadros vezes 12.441.600 bytes.}
+
+\section{\textbf{PROCESSO DE DESENVOLVIMENTO}}
+
+O desenvolvimento foi orientado a testes: cada função começou por um teste que falhava, escrito sobre árvores sintéticas pequenas, e só então recebeu o código mínimo para passar. Os testes rodam com AddressSanitizer e UndefinedBehaviorSanitizer, que apontaram um estouro de inteiro e uma escrita fora do buffer durante o trabalho. A documentação do código usa Doxygen, e o repositório roda os testes e a compilação em cada pull request.
+
+O trabalho foi dividido em três partes: o recuperador e a infraestrutura, o player SDL e o cache de quadros com as funcionalidades extras. A coordenação usou um arquivo de repasse e issues no GitHub, e as mudanças entraram por pull requests. \pendente{O grupo deve declarar aqui as ferramentas de inteligência artificial usadas, conforme a regra da disciplina.}
+
+\section{\textbf{CONSIDERAÇÕES FINAIS}}
+
+A recuperação do vídeo e a leitura por quadro funcionam sobre árvores sintéticas, e a leitura de faixas foi decisiva para o desempenho: sem ela, ler um quadro 4K custa cerca de 170 ms, bem acima do orçamento de 33 ms por quadro. \pendente{Concluir depois da validação com o arquivo real, do player e dos extras.}
+
+% ============================================================
+% REFERÊNCIAS
+% ============================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\textbf{REFERÊNCIAS}}
+
+\begin{thebibliography}{1}
+
+\bibitem{RECUPERACAOBMAIS2026}
+SILVA, Miguel Mochizuki; GOMES, Arthur; NETO, Leudo. \textbf{Recuperação de Vídeo em Árvore B+}: recuperador, leitura por quadro e testes sobre árvores sintéticas. 2026. Disponível em: \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}. Acesso em: 2 dez. 2026.
+
+\end{thebibliography}
+
+\end{document}

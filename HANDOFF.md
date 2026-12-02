@@ -25,7 +25,11 @@ Um issue por entregável no GitHub:
    `frames * 12441600`).
 2. (B) Player SDL que lê direto da B+ por `obter_frame`.
 3. (C) Cache de frames (tabela hash + LRU) e extras.
-4. Texto de entrega e vídeo da execução.
+4. Texto de entrega: rascunho em `docs/relatorio/main.tex`, no modelo da UFPB
+   usado no trabalho anterior. Compile com `cd docs/relatorio && latexmk -pdf main.tex`.
+   Os trechos em vermelho (`\pendente{...}`) faltam: player, cache e extras,
+   medição com o `arquivo.dat` real, conclusão e a declaração das ferramentas
+   usadas, que é do grupo. Vídeo da execução ainda por fazer.
 
 ## Decisões
 

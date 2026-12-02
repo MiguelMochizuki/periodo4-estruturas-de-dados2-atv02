@@ -12,7 +12,18 @@
 /player
 /gerar_teste
 
-# Material de outras disciplinas, temporarios e o zip ja extraido
-docs/periodo2_*.pdf
-docs/.~lock.*
+# Zip da B+ do professor, ja extraido em src/ e include/
 docs/bmais_c.zip
+
+# Artefatos de compilacao do relatorio LaTeX
+docs/relatorio/*.aux
+docs/relatorio/*.bbl
+docs/relatorio/*.bcf
+docs/relatorio/*.blg
+docs/relatorio/*.fdb_latexmk
+docs/relatorio/*.fls
+docs/relatorio/*.log
+docs/relatorio/*.out
+docs/relatorio/*.pdf
+docs/relatorio/*.run.xml
+docs/relatorio/*.toc
