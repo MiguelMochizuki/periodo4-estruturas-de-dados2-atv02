@@ -85,6 +85,8 @@ int obter_frame(VideoBMais *v, int n, unsigned char *dst)
 	size_t copiados = 0;
 	int i;
 
+	if (n < 0 || n >= v->total_frames)
+		return 0;
 	for (i = 0; i < chaves_por_frame; i++) {
 		tItem item;
 

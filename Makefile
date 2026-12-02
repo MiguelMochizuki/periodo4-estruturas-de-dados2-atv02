@@ -10,7 +10,7 @@ test: build/test_video_bmais
 
 build/test_video_bmais: tests/test_video_bmais.c $(LIB)
 	mkdir -p build
-	$(CC) $(CFLAGS) -o $@ $^
+	$(CC) $(CFLAGS) -fsanitize=undefined -fno-sanitize-recover=undefined -o $@ $^
 
 clean:
 	rm -rf build
