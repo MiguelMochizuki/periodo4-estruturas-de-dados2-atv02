@@ -3,7 +3,7 @@ CFLAGS = -std=c99 -Wall -Wextra -g -Iinclude
 
 LIB = src/bmais.c src/pilha.c src/video_bmais.c src/gerador.c
 
-.PHONY: test clean
+.PHONY: test bench clean
 
 test: build/test_video_bmais
 	./build/test_video_bmais
@@ -14,3 +14,13 @@ build/test_video_bmais: tests/test_video_bmais.c $(LIB)
 
 clean:
 	rm -rf build
+
+build/gerar_teste: src/gerar_teste.c src/gerador.c src/bmais.c src/pilha.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -O2 -o $@ $^
+
+build/bench_obter_frame: bench/bench_obter_frame.c src/video_bmais.c src/bmais.c src/pilha.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -O2 -o $@ $^
+
+bench: build/bench_obter_frame
