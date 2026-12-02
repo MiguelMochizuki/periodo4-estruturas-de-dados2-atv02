@@ -2,11 +2,14 @@
 #include "bmais.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 struct video_bmais_t {
 	BMais arvore;
 	size_t tamanho_frame;
 	int total_frames;
+	int chaves_por_frame;
+	tItem *itens;	/* área de trabalho de obter_frame: um frame de itens */
 };
 
 /* Última chave existente (chaves contíguas a partir de 0), ou -1 se não há chave 0. */
@@ -42,6 +45,7 @@ VideoBMais *video_abrir(const char *dados, const char *raiz,
 
 	if (!v)
 		return NULL;
+	v->itens = NULL;
 	v->tamanho_frame = (size_t)largura * altura * 3 / 2;
 	if (v->tamanho_frame == 0 || !bmais_abrir(&v->arvore, dados, raiz)) {
 		free(v);
@@ -59,12 +63,19 @@ VideoBMais *video_abrir(const char *dados, const char *raiz,
 		return NULL;
 	}
 	v->total_frames = (chave + 1) / chaves_por_frame;
+	v->chaves_por_frame = chaves_por_frame;
+	v->itens = malloc((size_t)chaves_por_frame * sizeof *v->itens);
+	if (!v->itens) {
+		video_fechar(v);
+		return NULL;
+	}
 	return v;
 }
 
 void video_fechar(VideoBMais *v)
 {
 	bmais_fechar(&v->arvore);
+	free(v->itens);
 	free(v);
 }
 
@@ -76,4 +87,26 @@ size_t video_tamanho_frame(const VideoBMais *v)
 int video_total_frames(const VideoBMais *v)
 {
 	return v->total_frames;
+}
+
+int obter_frame(VideoBMais *v, int n, unsigned char *dst)
+{
+	int base;
+	size_t copiados = 0;
+	int i;
+
+	if (n < 0 || n >= v->total_frames)
+		return 0;
+	base = n * v->chaves_por_frame;
+	if (bmais_ler_faixa(&v->arvore, base, v->itens, v->chaves_por_frame)
+			!= v->chaves_por_frame)
+		return 0;
+	for (i = 0; i < v->chaves_por_frame; i++) {
+		if (v->itens[i].chave != base + i)
+			return 0;
+		memcpy(dst + copiados, v->itens[i].dados,
+				(size_t)v->itens[i].tamanhoDados);
+		copiados += (size_t)v->itens[i].tamanhoDados;
+	}
+	return copiados == v->tamanho_frame;
 }

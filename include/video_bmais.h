@@ -45,4 +45,15 @@ size_t video_tamanho_frame(const VideoBMais *v);
  */
 int video_total_frames(const VideoBMais *v);
 
+/**
+ * @brief Copia o frame n para dst.
+ *
+ * @param v   handle aberto por video_abrir
+ * @param n   índice do frame, de 0 a total - 1
+ * @param dst buffer do chamador, com video_tamanho_frame bytes
+ * @return 1 em sucesso, 0 em falha. Para n fora do intervalo, dst não é escrito;
+ *         em falha de leitura no meio do frame, o conteúdo de dst é indefinido.
+ */
+int obter_frame(VideoBMais *v, int n, unsigned char *dst);
+
 #endif
