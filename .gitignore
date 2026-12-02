@@ -1,0 +1,18 @@
+# Dados da arvore B+ (grandes demais para o GitHub, cada um baixa o seu)
+*.dat
+!docs/raizABM.dat
+
+# Video recuperado
+*.yuv
+
+# Binarios e objetos de compilacao
+*.o
+/build/
+/recuperar
+/player
+/gerar_teste
+
+# Material de outras disciplinas, temporarios e o zip ja extraido
+docs/periodo2_*.pdf
+docs/.~lock.*
+docs/bmais_c.zip
