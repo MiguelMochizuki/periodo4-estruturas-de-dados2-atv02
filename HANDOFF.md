@@ -8,7 +8,9 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Gomes. Meta: nota 10.
 ## Estado atual
 
 - `src/` e `include/` contêm a B+ fornecida (`bmais`, `pilha`), sem alterações.
-- Ainda não existem Makefile, recuperador, player nem testes.
+- Existem `video_abrir`/`video_total_frames` (módulo `video_bmais`), o gerador de
+  B+ sintética (`gerador`) e o `Makefile` com `make test`. Faltam `obter_frame`,
+  recuperador e player.
 - O `arquivo.dat` (vídeo real) não é versionado. Baixe-o e coloque em `docs/`,
   junto do `docs/raizABM.dat` (índice do nó raiz, já versionado).
 
@@ -56,5 +58,5 @@ mudanças por pull request. CI de compilação e teste entra quando houver códi
 
 ## Como compilar e testar
 
-Ainda não há alvo de build. Dependências já necessárias: `gcc`, `make` e SDL2
-(`libsdl2-dev`). Atualize esta seção quando o Makefile existir.
+`make test` compila e roda os testes (`tests/`). Dependências: `gcc` e `make`;
+SDL2 (`libsdl2-dev`) será necessária para o player.

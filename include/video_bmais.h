@@ -1,0 +1,48 @@
+/**
+ * @file video_bmais.h
+ * @brief Leitura de frames de vídeo yuv420p armazenados em uma B+.
+ */
+
+#ifndef VIDEO_BMAIS_H
+#define VIDEO_BMAIS_H
+
+#include <stddef.h>
+
+typedef struct video_bmais_t VideoBMais;
+
+/**
+ * @brief Abre a B+ e descobre quantos frames ela contém.
+ *
+ * @param dados   arquivo de dados da B+
+ * @param raiz    arquivo de raiz da B+
+ * @param largura largura do frame, em pixels
+ * @param altura  altura do frame, em pixels
+ * @return handle, ou NULL se a B+ não abrir, estiver vazia ou terminar em um frame incompleto
+ */
+VideoBMais *video_abrir(const char *dados, const char *raiz,
+		int largura, int altura);
+
+/**
+ * @brief Fecha a B+ e libera o handle.
+ *
+ * @param v handle aberto por video_abrir
+ */
+void video_fechar(VideoBMais *v);
+
+/**
+ * @brief Tamanho de um frame yuv420p, em bytes.
+ *
+ * @param v handle aberto por video_abrir
+ * @return largura * altura * 3 / 2
+ */
+size_t video_tamanho_frame(const VideoBMais *v);
+
+/**
+ * @brief Quantidade de frames da B+.
+ *
+ * @param v handle aberto por video_abrir
+ * @return total de frames, indexados de 0 a total - 1
+ */
+int video_total_frames(const VideoBMais *v);
+
+#endif
