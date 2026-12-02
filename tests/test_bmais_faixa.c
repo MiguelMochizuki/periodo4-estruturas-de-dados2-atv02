@@ -1,7 +1,10 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "bmais.h"
 
 #include <assert.h>
 #include <stdio.h>
+#include <unistd.h>
 
 #define DADOS "teste_faixa.dat"
 #define RAIZ "teste_faixa_raiz.dat"
@@ -59,6 +62,40 @@ static void chave_inexistente_devolve_zero(BMais *a)
 	assert(bmais_ler_faixa(a, -1, itens, 10) == 0);
 }
 
+/* Qualquer max de 1 a CHAVES, a partir da chave 0, cobre todas as fronteiras de folha. */
+static void todo_max_conta_e_ordena(BMais *a)
+{
+	static tItem itens[CHAVES];
+	int max, i;
+
+	for (max = 1; max <= CHAVES; max++) {
+		assert(bmais_ler_faixa(a, 0, itens, max) == max);
+		for (i = 0; i < max; i++)
+			assert(itens[i].chave == i);
+	}
+}
+
+/* Cortar o último byte do arquivo faz a leitura de um nó falhar: é erro, não fim da árvore. */
+static void erro_de_leitura_devolve_menos_um(void)
+{
+	static tItem itens[CHAVES];
+	BMais a;
+	FILE *f;
+	long tamanho;
+
+	monta_arvore(&a);
+	bmais_fechar(&a);
+	f = fopen(DADOS, "rb");
+	assert(f != NULL);
+	assert(fseek(f, 0, SEEK_END) == 0);
+	tamanho = ftell(f);
+	fclose(f);
+	assert(truncate(DADOS, tamanho - 1) == 0);
+	assert(bmais_abrir(&a, DADOS, RAIZ));
+	assert(bmais_ler_faixa(&a, 0, itens, CHAVES) == -1);
+	bmais_fechar(&a);
+}
+
 int main(void)
 {
 	BMais a;
@@ -67,7 +104,9 @@ int main(void)
 	faixa_cruza_folhas_em_ordem(&a);
 	faixa_passa_do_fim_devolve_so_o_que_existe(&a);
 	chave_inexistente_devolve_zero(&a);
+	todo_max_conta_e_ordena(&a);
 	bmais_fechar(&a);
+	erro_de_leitura_devolve_menos_um();
 	remove(DADOS);
 	remove(RAIZ);
 	puts("ok");

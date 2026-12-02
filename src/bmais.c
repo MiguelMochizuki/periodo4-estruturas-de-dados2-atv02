@@ -442,9 +442,11 @@ int bmais_ler_faixa(BMais *a, int chave, tItem *itens, int max)
     int i = 0;
     int copiados = 0;
 
+    if (pos == NULO)
+        return 0;
     for (;;) {
         if (!ler_no(a, pos, &no))
-            return 0;
+            return -1;
         if (no.eh_folha)
             break;
         i = 0;
@@ -462,8 +464,10 @@ int bmais_ler_faixa(BMais *a, int chave, tItem *itens, int max)
     for (;;) {
         for (; i < no.n && copiados < max; i++)
             itens[copiados++] = no.itens[i];
-        if (copiados == max || !ler_no(a, no.proxima, &no))
+        if (copiados == max || no.proxima == NULO)
             break;
+        if (!ler_no(a, no.proxima, &no))
+            return -1;
         i = 0;
     }
     return copiados;
