@@ -1,9 +1,11 @@
+#include "bmais.h"
 #include "gerador.h"
 #include "video_bmais.h"
 
 #include <assert.h>
 #include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define DADOS "teste_arvore.dat"
@@ -87,12 +89,79 @@ static void frame_multiplo_de_1024(void)
 	video_fechar(v);
 }
 
+/* Removendo a última chave, o último frame fica com 3 de 4 pedaços. */
+static void ultimo_frame_incompleto_falha(void)
+{
+	BMais a;
+
+	assert(gerar_arvore(DADOS, RAIZ, 64, 36, 40));
+	assert(bmais_abrir(&a, DADOS, RAIZ));
+	assert(bmais_remover(&a, 159));
+	bmais_fechar(&a);
+	assert(video_abrir(DADOS, RAIZ, 64, 36) == NULL);
+}
+
+static void arvore_vazia_falha(void)
+{
+	BMais a;
+
+	assert(bmais_abrir(&a, DADOS, RAIZ));
+	bmais_limpar(&a);
+	bmais_fechar(&a);
+	assert(video_abrir(DADOS, RAIZ, 64, 36) == NULL);
+}
+
+static void dimensoes_invalidas_falham(void)
+{
+	assert(gerar_arvore(DADOS, RAIZ, 64, 36, 40));
+	assert(video_abrir(DADOS, RAIZ, 0, 36) == NULL);
+	assert(video_abrir(DADOS, RAIZ, 64, 0) == NULL);
+	assert(video_abrir(DADOS, RAIZ, -64, 36) == NULL);
+	assert(video_abrir(DADOS, RAIZ, 64, -36) == NULL);
+}
+
+static void fechar_nulo_nao_faz_nada(void)
+{
+	video_fechar(NULL);
+}
+
+/* tamanhoDados vem do disco: fora de 0..1024, ou somando mais que o frame, não pode escrever além de dst. */
+static void tamanho_dados_invalido_falha_sem_estourar_dst(void)
+{
+	VideoBMais *v;
+	BMais a;
+	tItem item;
+	unsigned char *dst = malloc(3456);
+	int tamanhos[] = {2000, -5};
+	int k;
+
+	assert(dst != NULL);
+	for (k = 0; k < 2; k++) {
+		assert(gerar_arvore(DADOS, RAIZ, 64, 36, 40));
+		assert(bmais_abrir(&a, DADOS, RAIZ));
+		assert(bmais_buscar(&a, 1, &item));
+		item.tamanhoDados = tamanhos[k];
+		assert(bmais_inserir(&a, item));
+		bmais_fechar(&a);
+		v = video_abrir(DADOS, RAIZ, 64, 36);
+		assert(v != NULL);
+		assert(!obter_frame(v, 0, dst));
+		video_fechar(v);
+	}
+	free(dst);
+}
+
 int main(void)
 {
 	total_frames_bate_com_o_gerado();
 	obter_frame_devolve_os_bytes_gerados();
 	obter_frame_fora_do_intervalo_falha_sem_escrever();
 	frame_multiplo_de_1024();
+	ultimo_frame_incompleto_falha();
+	arvore_vazia_falha();
+	dimensoes_invalidas_falham();
+	fechar_nulo_nao_faz_nada();
+	tamanho_dados_invalido_falha_sem_estourar_dst();
 	remove(DADOS);
 	remove(RAIZ);
 	puts("ok");
