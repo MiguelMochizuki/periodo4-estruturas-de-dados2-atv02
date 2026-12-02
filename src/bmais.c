@@ -435,6 +435,40 @@ bool bmais_buscar(BMais *a, int chave, tItem *item)
     return false;
 }
 
+int bmais_ler_faixa(BMais *a, int chave, tItem *itens, int max)
+{
+    tNo no;
+    int pos = a->raiz;
+    int i = 0;
+    int copiados = 0;
+
+    for (;;) {
+        if (!ler_no(a, pos, &no))
+            return 0;
+        if (no.eh_folha)
+            break;
+        i = 0;
+        while (i < no.n && chave >= no.chaves[i])
+            i++;
+        pos = no.filhos[i];
+    }
+
+    i = 0;
+    while (i < no.n && no.itens[i].chave < chave)
+        i++;
+    if (i == no.n || no.itens[i].chave != chave)
+        return 0;
+
+    for (;;) {
+        for (; i < no.n && copiados < max; i++)
+            itens[copiados++] = no.itens[i];
+        if (copiados == max || !ler_no(a, no.proxima, &no))
+            break;
+        i = 0;
+    }
+    return copiados;
+}
+
 bool bmais_inserir(BMais *a, tItem item)
 {
     if (a->raiz == NULO) {

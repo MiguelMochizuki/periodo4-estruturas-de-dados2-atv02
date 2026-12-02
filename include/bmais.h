@@ -27,4 +27,18 @@ bool bmais_inserir(BMais *arvore, tItem item);
 bool bmais_remover(BMais *arvore, int chave);
 bool bmais_buscar(BMais *arvore, int chave, tItem *item);
 
+/**
+ * @brief Copia itens consecutivos, a partir de uma chave, lendo cada folha uma vez.
+ *
+ * Desce a árvore uma única vez até a folha de chave e segue o ponteiro proxima
+ * entre as folhas, em vez de repetir a descida a cada chave.
+ *
+ * @param arvore árvore aberta por bmais_abrir
+ * @param chave  primeira chave a copiar
+ * @param itens  vetor do chamador, com espaço para max itens
+ * @param max    quantidade máxima de itens a copiar
+ * @return quantidade copiada; 0 se chave não existe
+ */
+int bmais_ler_faixa(BMais *arvore, int chave, tItem *itens, int max);
+
 #endif

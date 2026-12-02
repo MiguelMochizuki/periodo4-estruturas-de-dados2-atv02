@@ -27,7 +27,10 @@ Um issue por entregável no GitHub:
 
 - C puro, com `Makefile`. O código da B+ não é alterado: o formato em disco
   depende de `BMAIS_MAX 100` e de `tItem` (1024 bytes por chave). Otimizações
-  ficam em módulos novos sobre `bmais_buscar`.
+  ficam em módulos novos sobre `bmais_buscar`. Única exceção, só por adição:
+  `bmais_ler_faixa`, que lê cada folha uma vez (a leitura chave a chave copia
+  ~104 KB por busca e não passa de ~6 fps em 4K). O `bmais.c` indenta com
+  espaços; o código novo dentro dele segue o arquivo.
 - Um frame 4K yuv420p tem 12.441.600 bytes, ou seja, 12.150 chaves
   consecutivas (`frame * 12150`).
 - O player consome frames por `obter_frame(n)`. Primeiro medimos o baseline;
