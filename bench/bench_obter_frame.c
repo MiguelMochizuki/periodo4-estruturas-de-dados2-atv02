@@ -1,11 +1,11 @@
-#define _POSIX_C_SOURCE 199309L
-
 /**
  * @file bench_obter_frame.c
  * @brief Mede o custo de obter_frame lendo frames em sequência.
  *
  * Uso: bench_obter_frame dados raiz largura altura [frames]
  */
+
+#define _POSIX_C_SOURCE 199309L
 
 #include "video_bmais.h"
 
@@ -42,7 +42,16 @@ int main(int argc, char **argv)
 	n = argc > 5 ? atoi(argv[5]) : video_total_frames(v);
 	if (n > video_total_frames(v))
 		n = video_total_frames(v);
+	if (n <= 0) {
+		fprintf(stderr, "nada a medir: frames deve ser > 0\n");
+		video_fechar(v);
+		return 2;
+	}
 	buf = malloc(video_tamanho_frame(v));
+	if (!buf) {
+		video_fechar(v);
+		return 1;
+	}
 	inicio = agora();
 	for (i = 0; i < n; i++) {
 		if (!obter_frame(v, i, buf)) {

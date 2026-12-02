@@ -75,13 +75,16 @@ static void frame_multiplo_de_1024(void)
 	VideoBMais *v;
 	unsigned char dst[3072];
 	size_t o;
-	int f;
+	int frames_testados[] = {0, 49};
+	int k;
 
 	assert(gerar_arvore(DADOS, RAIZ, 64, 32, 50));
 	v = video_abrir(DADOS, RAIZ, 64, 32);
 	assert(v != NULL);
 	assert(video_total_frames(v) == 50);
-	for (f = 0; f < 50; f += 49) {
+	for (k = 0; k < 2; k++) {
+		int f = frames_testados[k];
+
 		assert(obter_frame(v, f, dst));
 		for (o = 0; o < sizeof dst; o++)
 			assert(dst[o] == (unsigned char)(f * 37 + o));

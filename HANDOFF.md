@@ -7,11 +7,12 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Gomes. Meta: nota 10.
 
 ## Estado atual
 
-- `src/` e `include/` contêm a B+ fornecida (`bmais`, `pilha`), sem alterações.
+- `src/` e `include/` contêm a B+ fornecida (`bmais`, `pilha`), com uma única
+  adição ao `bmais.c`/`bmais.h`: `bmais_ler_faixa`. Nada existente foi alterado.
 - Existem `video_abrir`/`video_total_frames`/`obter_frame` (módulo `video_bmais`),
   `bmais_ler_faixa`, o gerador de B+ sintética (`gerador`, CLI `gerar_teste`), o
   recuperador (`recuperador`, CLI `recuperar`) e o `Makefile` com `make test`,
-  `make bench` e `make recuperar`. Falta o player.
+  `make bench` e `make recuperar`. Falta o player SDL, o cache e os extras.
 - O `arquivo.dat` (vídeo real) não é versionado. Baixe-o e coloque em `docs/`,
   junto do `docs/raizABM.dat` (índice do nó raiz, já versionado).
 
@@ -19,10 +20,12 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Gomes. Meta: nota 10.
 
 Um issue por entregável no GitHub:
 
-1. (A) Recuperador, gerador de teste sintético e Makefile.
-2. (B) Player SDL que lê direto da B+.
+1. (A) Recuperador, gerador de teste sintético e Makefile: pronto. Falta só
+   validar com o `arquivo.dat` real (o tamanho final deve ser
+   `frames * 12441600`).
+2. (B) Player SDL que lê direto da B+ por `obter_frame`.
 3. (C) Cache de frames (tabela hash + LRU) e extras.
-4. Combinar a assinatura de `obter_frame(n)` (B e C dependem dela).
+4. Texto de entrega e vídeo da execução.
 
 ## Decisões
 
@@ -32,6 +35,10 @@ Um issue por entregável no GitHub:
   `bmais_ler_faixa`, que lê cada folha uma vez (a leitura chave a chave copia
   ~104 KB por busca e não passa de ~6 fps em 4K). O `bmais.c` indenta com
   espaços; o código novo dentro dele segue o arquivo.
+- Erros: `bmais_ler_faixa` devolve -1 em erro de leitura (0 é árvore vazia ou
+  chave inexistente); `recuperar_arquivo` devolve `long long`, com -1 em
+  qualquer falha, inclusive árvore sem a chave 0; `obter_frame` devolve 0 se
+  `tamanhoDados` for inválido.
 - Um frame 4K yuv420p tem 12.441.600 bytes, ou seja, 12.150 chaves
   consecutivas (`frame * 12150`).
 - O player consome frames por `obter_frame(n)`. Primeiro medimos o baseline;
@@ -58,10 +65,13 @@ Um issue por entregável no GitHub:
 | Texto de entrega e vídeo | todos, no final |
 
 Fluxo: branches `tipo/descricao`, commits no padrão Conventional Commits,
-mudanças por pull request. CI de compilação e teste entra quando houver código.
+mudanças por pull request. A CI (`.github/workflows/ci.yml`) roda `make all` e
+`make test` em cada PR e em cada push na `main`.
 
 ## Como compilar e testar
 
-`make test` compila e roda os testes (`tests/`); `make recuperar` gera
-`build/recuperar dados raiz saida`; `make bench` mede `obter_frame`. Dependências: `gcc` e `make`;
+`make test` compila e roda os testes (`tests/`, com ASan e UBSan); `make`
+constrói `build/recuperar dados raiz saida`, `build/gerar_teste` e o benchmark;
+`make bench` gera (uma vez) uma B+ sintética 4K em `build/bench.dat`
+(`BENCH_FRAMES`, padrão 10) e mede `obter_frame`. Dependências: `gcc` e `make`;
 SDL2 (`libsdl2-dev`) será necessária para o player.
