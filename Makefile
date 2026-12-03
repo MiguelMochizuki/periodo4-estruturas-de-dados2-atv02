@@ -11,10 +11,11 @@ BENCH_FRAMES ?= 10
 
 all: build/recuperar build/gerar_teste build/bench_obter_frame
 
-test: build/test_video_bmais build/test_bmais_faixa build/test_recuperador
+test: build/test_video_bmais build/test_bmais_faixa build/test_recuperador build/test_produtor
 	./build/test_video_bmais
 	./build/test_bmais_faixa
 	./build/test_recuperador
+	./build/test_produtor
 
 # Gera (se ainda não existir) uma B+ sintética 4K com BENCH_FRAMES frames e mede obter_frame.
 # Apague build/bench.dat para regerar com outro BENCH_FRAMES.
@@ -35,6 +36,10 @@ build/test_bmais_faixa: tests/test_bmais_faixa.c src/bmais.c src/pilha.c $(HEADE
 build/test_recuperador: tests/test_recuperador.c src/recuperador.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
 	mkdir -p build
 	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_recuperador.c src/recuperador.c src/gerador.c src/bmais.c src/pilha.c
+
+build/test_produtor: tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
+	mkdir -p build
+	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c -pthread
 
 build/gerar_teste: src/gerar_teste.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
 	mkdir -p build
