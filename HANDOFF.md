@@ -11,21 +11,26 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Gomes. Meta: nota 10.
   adição ao `bmais.c`/`bmais.h`: `bmais_ler_faixa`. Nada existente foi alterado.
 - Existem `video_abrir`/`video_total_frames`/`obter_frame` (módulo `video_bmais`),
   `bmais_ler_faixa`, o gerador de B+ sintética (`gerador`, CLI `gerar_teste`), o
-  recuperador (`recuperador`, CLI `recuperar`) e o `Makefile` com `make test`,
-  `make bench` e `make recuperar`. Falta o player SDL, o cache e os extras.
+  recuperador (`recuperador`, CLI `recuperar`), o player SDL (`player`, sobre os
+  módulos `produtor` e `opcoes`) e o `Makefile` com `make test`, `make bench`,
+  `make play` e `make tsan`. Falta o cache e os extras.
 - O `arquivo.dat` (vídeo real) não é versionado. Baixe-o e coloque em `docs/`,
   junto do `docs/raizABM.dat` (índice do nó raiz, já versionado).
+- Validação com o `arquivo.dat` real: 300 frames (10 s); o `recuperar` escreve
+  3.732.480.000 bytes com SHA-256
+  `2b290e3cde6cc47d52562dafed7c0f0274ebc0c96c20e8942fdabbc67f46f870`, o mesmo de
+  um leitor independente. O vídeo de exemplo do professor é outra cena (mesmo
+  tamanho, nenhum frame igual) e não serve de gabarito.
 
 ## Próximos passos
 
 Um issue por entregável no GitHub:
 
-1. (A) Recuperador, gerador de teste sintético e Makefile: pronto. Falta só
-   validar com o `arquivo.dat` real (o tamanho final deve ser
-   `frames * 12441600`).
-2. (B) Player SDL que lê direto da B+ por `obter_frame`.
-3. (C) Cache de frames (tabela hash + LRU) e extras.
-4. Texto de entrega: rascunho em `docs/relatorio/main.tex`, no modelo da UFPB
+1. (A, #1) Recuperador, gerador de teste sintético e Makefile: pronto e
+   validado com o `arquivo.dat` real (ver Estado atual).
+2. (B, #2) Player SDL que lê direto da B+ por `obter_frame`: pronto.
+3. (C, #3) Cache de frames (tabela hash + LRU) e extras.
+4. (#17) Texto de entrega: rascunho em `docs/relatorio/main.tex`, no modelo da UFPB
    usado no trabalho anterior. Compile com `cd docs/relatorio && latexmk -pdf main.tex`.
    Os trechos em vermelho (`\pendente{...}`) faltam: player, cache e extras,
    medição com o `arquivo.dat` real, conclusão e a declaração das ferramentas
@@ -45,9 +50,17 @@ Um issue por entregável no GitHub:
   `tamanhoDados` for inválido.
 - Um frame 4K yuv420p tem 12.441.600 bytes, ou seja, 12.150 chaves
   consecutivas (`frame * 12150`).
-- O player consome frames por `obter_frame(n)`. Primeiro medimos o baseline;
-  se não chegar a 30 fps, uma thread produtora preenche um buffer circular. Ela
-  precisa da sua própria instância de `BMais` (`FILE*` não é seguro entre threads).
+- O player consome frames por `obter_frame(n)` através do `produtor`: N threads,
+  cada uma com seu `VideoBMais` (`FILE*` não é seguro entre threads), leem os
+  frames seguintes para um buffer circular, e o consumidor os recebe sempre em
+  ordem. Medido com o `arquivo.dat` real lido do disco do Windows pelo Docker,
+  60 frames sem limite de fps, cache quente: 1 thread 4,9 fps, 4 threads 11,8 fps,
+  8 threads 14,0 fps. Com os dados num disco Linux local (B+ sintética 4K):
+  144 a 152 fps sem limite e 30,3 fps no ritmo de 30, sem espera. O gargalo é o
+  caminho até o arquivo, não o player.
+- No Windows nativo (MinGW ou MSVC) a B+ não lê o `arquivo.dat`: `posicao()`
+  usa `long`, de 32 bits lá, e o `fseek` não passa de 2 GB (o `obter_frame`
+  falha a partir do frame 77). Use Linux, macOS, WSL ou o `Dockerfile`.
 - Extras: pausa e pulo de frame, velocidade variável, reprodução reversa,
   filtros YUV e cache de frames com hash e LRU.
 - Testes sintéticos: `gerar_teste` cria uma B+ pequena; o teste de ida e volta
@@ -69,13 +82,38 @@ Um issue por entregável no GitHub:
 | Texto de entrega e vídeo | todos, no final |
 
 Fluxo: branches `tipo/descricao`, commits no padrão Conventional Commits,
-mudanças por pull request. A CI (`.github/workflows/ci.yml`) roda `make all` e
-`make test` em cada PR e em cada push na `main`.
+mudanças por pull request. A CI (`.github/workflows/ci.yml`) instala a SDL2 e
+roda `make all` e `make test` em cada PR e em cada push na `main`.
 
 ## Como compilar e testar
 
-`make test` compila e roda os testes (`tests/`, com ASan e UBSan); `make`
-constrói `build/recuperar dados raiz saida`, `build/gerar_teste` e o benchmark;
-`make bench` gera (uma vez) uma B+ sintética 4K em `build/bench.dat`
-(`BENCH_FRAMES`, padrão 10) e mede `obter_frame`. Dependências: `gcc` e `make`;
-SDL2 (`libsdl2-dev`) será necessária para o player.
+`make test` compila e roda os testes (`tests/`, com ASan e UBSan) e um teste de
+fumaça do player sem janela; `make tsan` roda os testes do produtor com
+ThreadSanitizer. `make` constrói `build/recuperar dados raiz saida`,
+`build/gerar_teste`, o benchmark e `build/player`. `make play` reproduz
+`docs/arquivo.dat`: `DADOS=` e `RAIZ=` trocam os caminhos e `PLAYER_ARGS=` passa
+opções, como `PLAYER_ARGS="-t 8"` (`build/player` sem argumentos mostra o uso;
+no player, espaço pausa e Esc ou q sai). `make bench` gera (uma vez) uma B+
+sintética 4K em `build/bench.dat` (`BENCH_FRAMES`, padrão 10) e mede
+`obter_frame`. Dependências: `gcc`, `make` e SDL2 (`libsdl2-dev`; no macOS,
+`brew install sdl2`).
+
+No Windows, use o `Dockerfile` com o Docker Desktop, pelo PowerShell, na raiz
+do repositório:
+
+    docker build -t bplus-dev .
+    docker run --rm -v "${PWD}:/w" bplus-dev make test
+
+Para ver a janela do player, o container usa o WSLg do Windows 11:
+
+    docker run --rm -v "${PWD}:/w" `
+      -v /run/desktop/mnt/host/wslg/.X11-unix:/tmp/.X11-unix `
+      -v /run/desktop/mnt/host/wslg:/mnt/wslg `
+      -e DISPLAY=:0 -e WAYLAND_DISPLAY=wayland-0 -e XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir `
+      bplus-dev make play PLAYER_ARGS="-t 8"
+
+Com o `arquivo.dat` fora de `docs/`, monte-o à parte, como
+`-v "$env:USERPROFILE\Downloads\arquivo.dat:/dados/arquivo.dat"`, e acrescente
+`DADOS=/dados/arquivo.dat`. Lendo do disco do Windows, o player fica em ~14 fps
+com `-t 8`; os 30 fps pedem os dados num disco Linux local (Linux ou macOS
+nativos, ou um volume do Docker).
