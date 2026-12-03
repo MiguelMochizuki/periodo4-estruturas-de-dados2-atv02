@@ -1,0 +1,3 @@
+# O Dockerfile não copia nada do repositório: contexto vazio, para não mandar o
+# docs/arquivo.dat (7,6 GB) ao Docker a cada build.
+*
