@@ -5,17 +5,41 @@ SANITIZE = -fsanitize=address,undefined -fno-sanitize-recover=all
 
 HEADERS = $(wildcard include/*.h)
 LIB = src/bmais.c src/pilha.c src/video_bmais.c src/gerador.c
+PLAYER_SRC = src/player.c src/opcoes.c src/produtor.c src/video_bmais.c src/bmais.c src/pilha.c
 BENCH_FRAMES ?= 10
 
-.PHONY: all test bench recuperar clean
+# SDL2 só é consultada ao compilar o player (variáveis recursivas, avaliadas no uso).
+SDL_CFLAGS = $(shell sdl2-config --cflags)
+SDL_LIBS = $(shell sdl2-config --libs)
 
-all: build/recuperar build/gerar_teste build/bench_obter_frame
+# Vídeo real: onde o HANDOFF manda colocar o arquivo.dat. Troque com make play DADOS=...
+DADOS ?= docs/arquivo.dat
+RAIZ ?= docs/raizABM.dat
+PLAYER_ARGS ?=
 
-test: build/test_video_bmais build/test_bmais_faixa build/test_recuperador build/test_produtor
+.PHONY: all test bench recuperar play tsan clean
+
+all: build/recuperar build/gerar_teste build/bench_obter_frame build/player
+
+# O último passo roda o player sem janela (driver dummy da SDL) numa B+ sintética,
+# dando mais de duas voltas no vídeo e salvando a tela do primeiro frame.
+test: build/test_video_bmais build/test_bmais_faixa build/test_recuperador build/test_produtor build/test_opcoes build/player build/gerar_teste
 	./build/test_video_bmais
 	./build/test_bmais_faixa
 	./build/test_recuperador
 	./build/test_produtor
+	./build/test_opcoes
+	./build/gerar_teste build/fumaca.dat build/fumaca_raiz.dat 64 36 40
+	SDL_VIDEODRIVER=dummy ./build/player -n 100 -t 3 -b 4 -c build/fumaca.bmp build/fumaca.dat build/fumaca_raiz.dat 64 36 0
+	test -s build/fumaca.bmp
+
+# Reproduz o vídeo lendo direto da B+. Opções do player em PLAYER_ARGS, como PLAYER_ARGS="-t 8".
+play: build/player
+	./build/player $(PLAYER_ARGS) $(DADOS) $(RAIZ)
+
+# Testes do produtor com ThreadSanitizer (não combina com ASan, por isso fica à parte).
+tsan: build/test_produtor_tsan
+	./build/test_produtor_tsan
 
 # Gera (se ainda não existir) uma B+ sintética 4K com BENCH_FRAMES frames e mede obter_frame.
 # Apague build/bench.dat para regerar com outro BENCH_FRAMES.
@@ -37,9 +61,21 @@ build/test_recuperador: tests/test_recuperador.c src/recuperador.c src/gerador.c
 	mkdir -p build
 	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_recuperador.c src/recuperador.c src/gerador.c src/bmais.c src/pilha.c
 
+build/test_opcoes: tests/test_opcoes.c src/opcoes.c $(HEADERS)
+	mkdir -p build
+	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_opcoes.c src/opcoes.c
+
 build/test_produtor: tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
 	mkdir -p build
 	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c -pthread
+
+build/test_produtor_tsan: tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
+	mkdir -p build
+	$(CC) $(CFLAGS) -O1 -fsanitize=thread -o $@ tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c -pthread
+
+build/player: $(PLAYER_SRC) $(HEADERS)
+	mkdir -p build
+	$(CC) $(CFLAGS) -O2 $(SDL_CFLAGS) -o $@ $(PLAYER_SRC) $(SDL_LIBS) -pthread
 
 build/gerar_teste: src/gerar_teste.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
 	mkdir -p build
