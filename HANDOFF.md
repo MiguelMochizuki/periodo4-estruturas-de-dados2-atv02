@@ -30,16 +30,13 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Farias. Meta: nota 10.
 
 Só falta a entrega (issue #17):
 
-1. Texto de um ou dois parágrafos citando as estruturas e técnicas. Partir do
-   resumo de `docs/relatorio/main.tex` (`cd docs/relatorio && latexmk -pdf main.tex`),
-   citar a leitura em lote e explicar que o player usa `bmais_ler_faixa` (desce a
-   árvore uma vez e segue as folhas) em vez de `bmais_buscar` chave a chave.
-2. Declarar as ferramentas de IA usadas, conforme a regra da disciplina (é o
-   `\pendente` que resta no relatório; decisão do grupo).
+1. Enviar o texto de `docs/texto_entrega.md` (já com a declaração do uso de LLM,
+   também incluída no relatório).
+2. Garantir que o professor tenha o código: repositório público ou anexo (o texto
+   e o relatório citam a URL).
 3. Gravar o vídeo da execução em Linux (`make play DADOS=...`), com os programas
    pesados fechados: a folga sobre 30 fps é pequena. Em disco mais lento,
    `PLAYER_ARGS="-m 300"` e gravar da segunda volta em diante (usa ~3,7 GB de RAM).
-4. Decidir se o repositório fica público, já que o relatório cita a URL.
 
 ## Decisões
 

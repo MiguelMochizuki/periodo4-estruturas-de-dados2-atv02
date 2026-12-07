@@ -289,7 +289,7 @@ Na validação com o arquivo real fornecido na disciplina (\texttt{arquivo.dat})
 
 O desenvolvimento foi orientado a testes: cada função começou por um teste que falhava, escrito sobre árvores sintéticas pequenas, e só então recebeu o código mínimo para passar. Os testes rodam com AddressSanitizer e UndefinedBehaviorSanitizer, enquanto o módulo concorrente do produtor é verificado também com ThreadSanitizer para descartar condições de corrida entre as threads e o cache compartilhado. A documentação do código usa Doxygen, e o repositório executa a compilação e toda a suíte de testes automaticamente em cada pull request.
 
-O trabalho foi dividido em três partes: o recuperador e a infraestrutura, o player SDL e o cache de quadros com as funcionalidades extras. A coordenação usou um arquivo de repasse e issues no GitHub, e as mudanças entraram por pull requests. \pendente{O grupo deve declarar aqui as ferramentas de inteligência artificial usadas (por exemplo, Codex/ChatGPT e Gemini) e o papel de cada uma no auxílio ao desenvolvimento, conforme a regra da disciplina.}
+O trabalho foi dividido em três partes: o recuperador e a infraestrutura, o player SDL e o cache de quadros com as funcionalidades extras. A coordenação usou um arquivo de repasse e issues no GitHub, e as mudanças entraram por pull requests. Empregamos o Claude Code, ferramenta baseada em LLM da Anthropic, como apoio na escrita do código e dos testes, na revisão, nas medições de desempenho e na redação da documentação; as decisões de implementação e de arquitetura partiram de Miguel Mochizuki, Leudo Neto e Arthur Farias.
 
 \section{\textbf{CONSIDERAÇÕES FINAIS}}
 
