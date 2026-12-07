@@ -32,11 +32,10 @@ Só falta a entrega (issue #17):
 
 1. Enviar o texto de `docs/texto_entrega.md` (já com a declaração do uso de LLM,
    também incluída no relatório).
-2. Garantir que o professor tenha o código: repositório público ou anexo (o texto
-   e o relatório citam a URL).
-3. Gravar o vídeo da execução em Linux (`make play DADOS=...`), com os programas
-   pesados fechados: a folga sobre 30 fps é pequena. Em disco mais lento,
-   `PLAYER_ARGS="-m 300"` e gravar da segunda volta em diante (usa ~3,7 GB de RAM).
+2. Gravar ou conferir o vídeo da execução e enviar texto, código e vídeo. O
+   repositório já é público. Para regravar: `make play DADOS=...` em Linux, com os
+   programas pesados fechados; em disco mais lento, `PLAYER_ARGS="-m 300"` e gravar
+   da segunda volta em diante (usa ~3,7 GB de RAM).
 
 ## Decisões
 
