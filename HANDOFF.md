@@ -72,6 +72,12 @@ Um issue por entregável no GitHub:
 - No Windows nativo (MinGW ou MSVC) a B+ não lê o `arquivo.dat`: `posicao()`
   usa `long`, de 32 bits lá, e o `fseek` não passa de 2 GB (o `obter_frame`
   falha a partir do frame 77). Use Linux, macOS, WSL ou o `Dockerfile`.
+- **Não vamos portar para o Windows nativo** (decidido em 07/12/2026). O enunciado
+  não pede, e custaria alterar o `posicao()` do código do professor, ajustar a
+  compilação (MinGW/MSYS2) e escrever outro `lote` com a API do Windows
+  (`FILE_FLAG_NO_BUFFERING` e leitura overlapped). No Windows, use o WSL2 com o
+  `arquivo.dat` dentro do sistema de arquivos do Linux, não em `/mnt/c`; o fps no
+  WSL2 ainda não foi medido.
 - Extras: pausa e pulo de frame, velocidade variável, reprodução reversa,
   filtros YUV e cache de frames com hash e LRU.
 - Testes sintéticos: `gerar_teste` cria uma B+ pequena; o teste de ida e volta
