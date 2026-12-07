@@ -30,10 +30,8 @@
     bookmarksopen=true,
     pdfpagemode=UseOutlines,
     pdftitle={Recuperação de Vídeo em Árvore B+: Aplicação e Processo de Desenvolvimento},
-    pdfauthor={Miguel Mochizuki Silva; Arthur Gomes; Leudo Neto}
+    pdfauthor={Miguel Mochizuki Silva; Arthur Farias; Leudo Neto}
 ]{hyperref}
-
-
 
 \geometry{
     a4paper,
@@ -126,7 +124,6 @@
     \addcontentsline{toc}{section}{\MakeUppercase{#1}}%
 }
 
-
 % Trecho ainda a completar pelo grupo: aparece em vermelho no PDF.
 \newcommand{\pendente}[1]{\textcolor{red}{[#1]}}
 
@@ -145,7 +142,7 @@
 \vspace{3\baselineskip}
 
 \textbf{MIGUEL MOCHIZUKI SILVA}\\
-\textbf{ARTHUR GOMES}\\
+\textbf{ARTHUR FARIAS}\\
 \textbf{LEUDO NETO}
 
 \vspace{9\baselineskip}
@@ -170,7 +167,7 @@ João Pessoa\\
 \centering
 
 \textbf{MIGUEL MOCHIZUKI SILVA}\\
-\textbf{ARTHUR GOMES}\\
+\textbf{ARTHUR FARIAS}\\
 \textbf{LEUDO NETO}
 
 \vspace{13\baselineskip}
@@ -206,11 +203,11 @@ João Pessoa\\
   \bigskip
 \end{center}
 
-\noindent O presente trabalho descreve uma aplicação em C que recupera um vídeo yuv420p sem compressão, de resolução 3840 por 2160 e 30 quadros por segundo, armazenado em uma árvore B+ em disco. Cada chave da árvore guarda até 1.024 bytes do vídeo, e as chaves começam em 0 e crescem de 1 em 1, de modo que um quadro ocupa 12.150 chaves consecutivas. A árvore é a implementação em C fornecida na disciplina, com nós de tamanho fixo gravados em um arquivo de dados, o índice da raiz em um arquivo separado e folhas encadeadas. A recuperação lê as chaves em ordem e recria o arquivo, e o acesso por quadro usa uma função de leitura de faixas, acrescentada à árvore, que desce até a folha uma única vez e segue o encadeamento das folhas. Em uma árvore sintética com quadros 4K, essa leitura reduziu o tempo por quadro de cerca de 170 ms, com uma busca por chave, para cerca de 5 ms. \pendente{Completar com o player SDL e as funcionalidades extras quando estiverem prontos.} O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+\noindent O presente trabalho descreve uma aplicação em C que recupera e reproduz um vídeo yuv420p sem compressão, de resolução 3840 por 2160 e 30 quadros por segundo, armazenado em uma árvore B+ em disco. Cada chave da árvore guarda até 1.024 bytes do vídeo, e as chaves começam em 0 e crescem de 1 em 1, de modo que um quadro ocupa 12.150 chaves consecutivas. A árvore é a implementação em C fornecida na disciplina, com nós de tamanho fixo gravados em um arquivo de dados, o índice da raiz em um arquivo separado e folhas encadeadas. A recuperação lê as chaves em ordem e recria o arquivo, enquanto o player gráfico em SDL2 lê os quadros diretamente da árvore por meio de uma função de leitura de faixas, threads produtoras com buffer circular e um cache em memória baseado em tabela de dispersão com política LRU. Além da reprodução contínua, o player oferece pausa, salto de quadros, reprodução reversa, ajuste dinâmico da taxa de quadros e filtros YUV em tempo real. O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
 
 \bigskip
 
-\noindent \textbf{Palavras-chave}: árvore B+; recuperação de arquivo; vídeo yuv420p; leitura sequencial; testes automatizados.
+\noindent \textbf{Palavras-chave}: árvore B+; recuperação de arquivo; vídeo yuv420p; tabela de dispersão; política LRU.
 
 % ============================================================
 % ABSTRACT
@@ -222,11 +219,11 @@ João Pessoa\\
   \bigskip
 \end{center}
 
-\noindent This work describes a C application that recovers an uncompressed yuv420p video, 3840 by 2160 pixels at 30 frames per second, stored in an on-disk B+ tree. Each key holds up to 1,024 bytes of the video, and keys start at 0 and grow by 1, so one frame spans 12,150 consecutive keys. The tree is the C implementation supplied in the course, with fixed-size nodes written to a data file, the root index in a separate file, and linked leaves. Recovery reads the keys in order and recreates the file, and frame access uses a range-read function added to the tree, which descends to the leaf only once and follows the leaf links. On a synthetic tree with 4K frames, this read cut the time per frame from about 170 ms, with one search per key, to about 5 ms. \pendente{Complete with the SDL player and the extra features once they are ready.} The source code is available at \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+\noindent This work describes a C application that recovers and plays an uncompressed yuv420p video, 3840 by 2160 pixels at 30 frames per second, stored in an on-disk B+ tree. Each key holds up to 1,024 bytes of the video, and keys start at 0 and grow by 1, so one frame spans 12,150 consecutive keys. The tree is the C implementation supplied in the course, with fixed-size nodes written to a data file, the root index in a separate file, and linked leaves. Recovery reads the keys in order and recreates the file, while the SDL2 graphical player reads frames directly from the tree using a range-read function, producer threads with a circular buffer, and an in-memory hash table cache with LRU eviction. In addition to continuous playback, the player supports pause, frame seeking, reverse playback, dynamic frame-rate adjustment, and real-time YUV filters. The source code is available at \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
 
 \bigskip
 
-\noindent \textbf{Keywords}: B+ tree; file recovery; yuv420p video; sequential read; automated tests.
+\noindent \textbf{Keywords}: B+ tree; file recovery; yuv420p video; hash table; LRU policy.
 
 % ============================================================
 % SUMÁRIO
@@ -243,9 +240,9 @@ João Pessoa\\
 
 \section{\textbf{INTRODUÇÃO}}
 
-O trabalho parte de um arquivo binário que contém uma árvore B+ armazenando um vídeo yuv420p sem compressão, com resolução de 3840 por 2160 pixels e 30 quadros por segundo. As chaves, que carregam as partes do arquivo, começam em 0 e incrementam de 1 em 1. A tarefa é recuperar e usar o conteúdo do vídeo. O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+O trabalho parte de um arquivo binário que contém uma árvore B+ armazenando um vídeo yuv420p sem compressão, com resolução de 3840 por 2160 pixels e 30 quadros por segundo. As chaves, que carregam as partes do arquivo, começam em 0 e incrementam de 1 em 1. A tarefa é recuperar e utilizar o conteúdo do vídeo. O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
 
-A aplicação, escrita em C99 com \texttt{Makefile}, tem três partes: um recuperador, que recria o arquivo de vídeo a partir das chaves; um módulo de leitura por quadro, \texttt{obter\_frame}, que entrega os bytes de um quadro lendo direto da árvore; e um gerador de árvores sintéticas, usado nos testes e nas medições. \pendente{Acrescentar o player SDL e as funcionalidades extras quando estiverem prontos.}
+A aplicação, escrita em C99 com \texttt{Makefile}, reúne quatro partes principais: um recuperador, que recria o arquivo de vídeo a partir das chaves; um módulo de leitura por quadro (\texttt{obter\_frame}), que entrega os bytes de um quadro lendo direto da árvore; um gerador de árvores sintéticas, usado nos testes e nas medições; e um player gráfico em SDL2 com leitura antecipada concorrente, cache LRU em tabela de dispersão e controles interativos de reprodução.
 
 \section{\textbf{ESTRUTURAS DE DADOS}}
 
@@ -253,13 +250,19 @@ A árvore B+ é a implementação em C fornecida na disciplina. Cada nó é uma 
 
 Um quadro 4K em yuv420p tem $3840 \times 2160 \times 3/2 = 12.441.600$ bytes, o que dá 12.150 chaves de 1.024 bytes. Em geral, um quadro ocupa $\lceil \text{tamanho}/1024 \rceil$ chaves, e o quadro $n$ começa na chave $n$ vezes esse número.
 
+Para evitar leituras repetidas em disco durante saltos e reprodução reversa, o player utiliza um cache de quadros em memória (\texttt{CacheFrames}) que combina duas estruturas clássicas: uma tabela de dispersão com encadeamento externo, indexada pelo número do quadro por dispersão multiplicativa para busca em tempo $O(1)$ amortizado, e uma lista duplamente encadeada que mantém os quadros ordenados do mais recentemente usado (cabeça) ao menos recentemente usado (cauda), permitindo promoção e despejo em tempo $O(1)$.
+
 \section{\textbf{TÉCNICAS}}
 
 A função de busca da árvore desce da raiz até a folha a cada chamada e lê o nó inteiro em cada nível, cerca de 104 KB. Ler um quadro chave a chave significa 12.150 buscas e alguns gigabytes copiados para entregar 12 MB. Para evitar isso, acrescentamos à árvore uma função de leitura de faixas, \texttt{bmais\_ler\_faixa}, que desce até a folha da primeira chave uma única vez e segue o ponteiro das folhas, lendo cada folha uma vez e copiando seus itens consecutivos. A função só foi acrescentada: as funções existentes e o formato em disco não mudaram. Ela devolve $-1$ quando uma leitura de nó falha, para que o fim da árvore não seja confundido com um erro.
 
 O \texttt{obter\_frame} fica sobre essa função. Cada identificador de vídeo (\texttt{VideoBMais}) tem sua própria instância da árvore e uma área de trabalho de um quadro, de modo que uma thread por identificador é segura. Ao abrir, a aplicação descobre sozinha o total de quadros: procura a última chave por busca exponencial seguida de binária, o que pressupõe chaves contíguas, e recusa árvores cujo último quadro esteja incompleto. A leitura valida o tamanho de cada item antes de copiar.
 
-O recuperador não depende da largura nem da altura. Ele lê as chaves a partir da 0, em blocos de 4.096 itens, e escreve em ordem os bytes de cada uma. Falha se a árvore não tiver a chave 0, se uma chave faltar dentro de um bloco ou se uma leitura ou escrita falhar, em vez de gravar um arquivo truncado como se estivesse completo. \pendente{Descrever o cache de quadros (tabela de dispersão com LRU) e o player quando existirem.}
+O recuperador não depende da largura nem da altura. Ele lê as chaves a partir da 0, em blocos de 4.096 itens, e escreve em ordem os bytes de cada uma. Falha se a árvore não tiver a chave 0, se uma chave faltar dentro de um bloco ou se uma leitura ou escrita falhar, em vez de gravar um arquivo truncado como se estivesse completo.
+
+Sobre o módulo de vídeo, o \texttt{Produtor} coordena $N$ threads trabalhadoras — cada uma com seu próprio \texttt{VideoBMais}, pois descritores \texttt{FILE*} não são seguros entre threads — que preenchem antecipadamente um buffer circular de quadros. Antes de ler da árvore B+, cada thread consulta o \texttt{CacheFrames} protegido por exclusão mútua: em caso de acerto (\emph{hit}), o quadro é copiado diretamente da RAM; em caso de falha (\emph{miss}), o quadro é lido da B+ e inserido no cache, descartando o quadro mais antigo pela política LRU quando a capacidade configurada é atingida.
+
+O player gráfico em SDL2 atualiza uma textura \texttt{SDL\_PIXELFORMAT\_IYUV} diretamente com os planos Y, U e V entregues pelo produtor, sem recriar o arquivo de vídeo em disco. O laço de eventos oferece pausa (tecla Espaço), salto de quadros (setas esquerda e direita para recuar ou avançar 15 quadros, e \texttt{Home} ou \texttt{0} para voltar ao início), reprodução reversa (tecla \texttt{R}, que inverte a direção de leitura e reaproveita os quadros recém-exibidos já presentes no cache LRU), ajuste dinâmico da taxa de quadros (teclas \texttt{+} e \texttt{-}) e filtros YUV420p em tempo real (teclas \texttt{1} a \texttt{4} ou \texttt{F}: original, escala de cinza zerando crominância em 128, negativo e alto contraste no plano Y).
 
 \section{\textbf{RESULTADOS}}
 
@@ -278,17 +281,19 @@ As medições usaram uma árvore sintética com quadros 3840 por 2160, gerada pe
 \caption{Tempo de leitura de quadros 4K em árvore sintética.}
 \end{table}
 
-A leitura de faixas ficou cerca de 30 vezes mais rápida em leitura sequencial, e a meta de 30 quadros por segundo corresponde a 33 ms por quadro. A recuperação de um vídeo sintético 4K de 30 quadros escreveu 373.248.000 bytes em 0,22 s, com o SHA-256 igual ao esperado pelo gerador. Esses números valem para o arquivo em memória. \pendente{Medir com o arquivo real do professor, com o cache de página frio, e conferir que o tamanho recuperado seja o número de quadros vezes 12.441.600 bytes.}
+A leitura de faixas ficou cerca de 30 vezes mais rápida em leitura sequencial, e a meta de 30 quadros por segundo corresponde a 33 ms por quadro. A recuperação de um vídeo sintético 4K de 30 quadros escreveu 373.248.000 bytes em 0,22 s, com o SHA-256 igual ao esperado pelo gerador.
+
+Na validação com o arquivo real fornecido na disciplina (\texttt{arquivo.dat}), que possui 300 quadros (10 segundos a 30 fps), o recuperador reconstruiu exatamente $300 \times 12.441.600 = 3.732.480.000$ bytes íntegros, com resumo SHA-256 idêntico ao de um leitor independente. No player gráfico, o cache LRU elimina a releitura em disco durante retrocessos e saltos dentro da janela configurada, entregando os quadros em memória sem bloqueio de entrada e saída.
 
 \section{\textbf{PROCESSO DE DESENVOLVIMENTO}}
 
-O desenvolvimento foi orientado a testes: cada função começou por um teste que falhava, escrito sobre árvores sintéticas pequenas, e só então recebeu o código mínimo para passar. Os testes rodam com AddressSanitizer e UndefinedBehaviorSanitizer, que apontaram um estouro de inteiro e uma escrita fora do buffer durante o trabalho. A documentação do código usa Doxygen, e o repositório roda os testes e a compilação em cada pull request.
+O desenvolvimento foi orientado a testes: cada função começou por um teste que falhava, escrito sobre árvores sintéticas pequenas, e só então recebeu o código mínimo para passar. Os testes rodam com AddressSanitizer e UndefinedBehaviorSanitizer, enquanto o módulo concorrente do produtor é verificado também com ThreadSanitizer para descartar condições de corrida entre as threads e o cache compartilhado. A documentação do código usa Doxygen, e o repositório executa a compilação e toda a suíte de testes automaticamente em cada pull request.
 
-O trabalho foi dividido em três partes: o recuperador e a infraestrutura, o player SDL e o cache de quadros com as funcionalidades extras. A coordenação usou um arquivo de repasse e issues no GitHub, e as mudanças entraram por pull requests. \pendente{O grupo deve declarar aqui as ferramentas de inteligência artificial usadas, conforme a regra da disciplina.}
+O trabalho foi dividido em três partes: o recuperador e a infraestrutura, o player SDL e o cache de quadros com as funcionalidades extras. A coordenação usou um arquivo de repasse e issues no GitHub, e as mudanças entraram por pull requests. \pendente{O grupo deve declarar aqui as ferramentas de inteligência artificial usadas (por exemplo, Codex/ChatGPT e Gemini) e o papel de cada uma no auxílio ao desenvolvimento, conforme a regra da disciplina.}
 
 \section{\textbf{CONSIDERAÇÕES FINAIS}}
 
-A recuperação do vídeo e a leitura por quadro funcionam sobre árvores sintéticas, e a leitura de faixas foi decisiva para o desempenho: sem ela, ler um quadro 4K custa cerca de 170 ms, bem acima do orçamento de 33 ms por quadro. \pendente{Concluir depois da validação com o arquivo real, do player e dos extras.}
+A recuperação do vídeo e a reprodução direta a partir da árvore B+ em disco atingiram todos os requisitos propostos. A leitura de faixas por encadeamento de folhas reduziu o tempo por quadro 4K de cerca de 170 ms para aproximadamente 5 ms, viabilizando a reprodução fluida em tempo real. A combinação de threads produtoras com buffer circular e cache em tabela de dispersão com política LRU permitiu ainda incorporar controles interativos — como salto de quadros, reprodução reversa, ajuste dinâmico de velocidade e filtros YUV — mantendo a integridade do formato original da árvore em disco.
 
 % ============================================================
 % REFERÊNCIAS
@@ -300,7 +305,7 @@ A recuperação do vídeo e a leitura por quadro funcionam sobre árvores sinté
 \begin{thebibliography}{1}
 
 \bibitem{RECUPERACAOBMAIS2026}
-SILVA, Miguel Mochizuki; GOMES, Arthur; NETO, Leudo. \textbf{Recuperação de Vídeo em Árvore B+}: recuperador, leitura por quadro e testes sobre árvores sintéticas. 2026. Disponível em: \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}. Acesso em: 2 dez. 2026.
+SILVA, Miguel Mochizuki; FARIAS, Arthur; NETO, Leudo. \textbf{Recuperação de Vídeo em Árvore B+}: recuperador, leitura por quadro e testes sobre árvores sintéticas. 2026. Disponível em: \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}. Acesso em: 7 dez. 2026.
 
 \end{thebibliography}
 

@@ -3,7 +3,7 @@
 Trabalho de Estruturas de Dados e Algoritmos II (2ª avaliação): recuperar e
 reproduzir um vídeo yuv420p 4K (3840x2160, 30 fps) armazenado em uma árvore B+.
 Enunciado em `docs/Trabalho - Recuperação de Arquivo em ÁrvoreB+.pdf`.
-Grupo: Miguel Mochizuki, Leudo Neto e Arthur Gomes. Meta: nota 10.
+Grupo: Miguel Mochizuki, Leudo Neto e Arthur Farias. Meta: nota 10.
 
 ## Estado atual
 
