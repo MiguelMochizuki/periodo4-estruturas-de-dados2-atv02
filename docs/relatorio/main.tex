@@ -127,6 +127,8 @@
 % Trecho ainda a completar pelo grupo: aparece em vermelho no PDF.
 \newcommand{\pendente}[1]{\textcolor{red}{[#1]}}
 
+\hypersetup{hidelinks}
+
 \begin{document}
 
 % ============================================================
@@ -203,7 +205,7 @@ João Pessoa\\
   \bigskip
 \end{center}
 
-\noindent O presente trabalho descreve uma aplicação em C que recupera e reproduz um vídeo yuv420p sem compressão, de resolução 3840 por 2160 e 30 quadros por segundo, armazenado em uma árvore B+ em disco. Cada chave da árvore guarda até 1.024 bytes do vídeo, e as chaves começam em 0 e crescem de 1 em 1, de modo que um quadro ocupa 12.150 chaves consecutivas. A árvore é a implementação em C fornecida na disciplina, com nós de tamanho fixo gravados em um arquivo de dados, o índice da raiz em um arquivo separado e folhas encadeadas. A recuperação lê as chaves em ordem e recria o arquivo, enquanto o player gráfico em SDL2 lê os quadros diretamente da árvore por meio de uma função de leitura de faixas, threads produtoras com buffer circular e um cache em memória baseado em tabela de dispersão com política LRU. Além da reprodução contínua, o player oferece pausa, salto de quadros, reprodução reversa, ajuste dinâmico da taxa de quadros e filtros YUV em tempo real. O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+\noindent O presente trabalho descreve uma aplicação em C que recupera e reproduz um vídeo yuv420p sem compressão, de resolução 3840 por 2160 e 30 quadros por segundo, armazenado em uma árvore B+ em disco. Cada chave da árvore guarda até 1.024 bytes do vídeo, e as chaves começam em 0 e crescem de 1 em 1, de modo que um quadro ocupa 12.150 chaves consecutivas. A árvore é a implementação em C fornecida na disciplina, com nós de tamanho fixo gravados em um arquivo de dados, o índice da raiz em um arquivo separado e folhas encadeadas. A recuperação lê as chaves em ordem e recria o arquivo, enquanto o player gráfico em SDL2 lê os quadros diretamente da árvore por meio de uma função de leitura de faixas, de leitura do disco em lotes antecipados, de uma thread produtora com buffer circular e de um cache em memória baseado em tabela de dispersão com política LRU. Além da reprodução contínua, o player oferece pausa, salto de quadros, reprodução reversa, ajuste dinâmico da taxa de quadros e filtros YUV em tempo real. O código-fonte está disponível em \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
 
 \bigskip
 
@@ -219,7 +221,7 @@ João Pessoa\\
   \bigskip
 \end{center}
 
-\noindent This work describes a C application that recovers and plays an uncompressed yuv420p video, 3840 by 2160 pixels at 30 frames per second, stored in an on-disk B+ tree. Each key holds up to 1,024 bytes of the video, and keys start at 0 and grow by 1, so one frame spans 12,150 consecutive keys. The tree is the C implementation supplied in the course, with fixed-size nodes written to a data file, the root index in a separate file, and linked leaves. Recovery reads the keys in order and recreates the file, while the SDL2 graphical player reads frames directly from the tree using a range-read function, producer threads with a circular buffer, and an in-memory hash table cache with LRU eviction. In addition to continuous playback, the player supports pause, frame seeking, reverse playback, dynamic frame-rate adjustment, and real-time YUV filters. The source code is available at \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
+\noindent This work describes a C application that recovers and plays an uncompressed yuv420p video, 3840 by 2160 pixels at 30 frames per second, stored in an on-disk B+ tree. Each key holds up to 1,024 bytes of the video, and keys start at 0 and grow by 1, so one frame spans 12,150 consecutive keys. The tree is the C implementation supplied in the course, with fixed-size nodes written to a data file, the root index in a separate file, and linked leaves. Recovery reads the keys in order and recreates the file, while the SDL2 graphical player reads frames directly from the tree using a range-read function, read-ahead batched disk reads, a producer thread with a circular buffer, and an in-memory hash table cache with LRU eviction. In addition to continuous playback, the player supports pause, frame seeking, reverse playback, dynamic frame-rate adjustment, and real-time YUV filters. The source code is available at \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}.
 
 \bigskip
 
@@ -260,7 +262,9 @@ O \texttt{obter\_frame} fica sobre essa função. Cada identificador de vídeo (
 
 O recuperador não depende da largura nem da altura. Ele lê as chaves a partir da 0, em blocos de 4.096 itens, e escreve em ordem os bytes de cada uma. Falha se a árvore não tiver a chave 0, se uma chave faltar dentro de um bloco ou se uma leitura ou escrita falhar, em vez de gravar um arquivo truncado como se estivesse completo.
 
-Sobre o módulo de vídeo, o \texttt{Produtor} coordena $N$ threads trabalhadoras — cada uma com seu próprio \texttt{VideoBMais}, pois descritores \texttt{FILE*} não são seguros entre threads — que preenchem antecipadamente um buffer circular de quadros. Antes de ler da árvore B+, cada thread consulta o \texttt{CacheFrames} protegido por exclusão mútua: em caso de acerto (\emph{hit}), o quadro é copiado diretamente da RAM; em caso de falha (\emph{miss}), o quadro é lido da B+ e inserido no cache, descartando o quadro mais antigo pela política LRU quando a capacidade configurada é atingida.
+No arquivo real, a leitura de faixas não basta: o \texttt{arquivo.dat} tem 7,58 GB para 10 segundos de vídeo, de modo que 30 quadros por segundo exigem cerca de 760 MB/s do disco, e a leitura de um nó por vez ficava bem abaixo disso. O módulo \texttt{lote} lê o arquivo sem o cache do sistema operacional (\texttt{O\_DIRECT} no Linux, \texttt{F\_NOCACHE} no macOS), em janelas de 8 MB, e pede a janela seguinte de forma assíncrona (\texttt{aio\_read}) enquanto a atual é consumida. A função \texttt{bmais\_ler\_faixa\_lote} usa esse módulo para percorrer as folhas, que na maior parte são vizinhas no arquivo, e volta à leitura comum onde o lote não está disponível.
+
+Sobre o módulo de vídeo, o \texttt{Produtor} coordena $N$ threads trabalhadoras — cada uma com seu próprio \texttt{VideoBMais}, pois descritores \texttt{FILE*} não são seguros entre threads — que preenchem antecipadamente um buffer circular de quadros. O padrão é uma thread, porque com a leitura em lote várias threads passam a disputar o disco. Antes de ler da árvore B+, cada thread consulta o \texttt{CacheFrames} protegido por exclusão mútua: em caso de acerto (\emph{hit}), o quadro é copiado diretamente da RAM; em caso de falha (\emph{miss}), o quadro é lido da B+ e inserido no cache, descartando o quadro mais antigo pela política LRU quando a capacidade configurada é atingida.
 
 O player gráfico em SDL2 atualiza uma textura \texttt{SDL\_PIXELFORMAT\_IYUV} diretamente com os planos Y, U e V entregues pelo produtor, sem recriar o arquivo de vídeo em disco. O laço de eventos oferece pausa (tecla Espaço), salto de quadros (setas esquerda e direita para recuar ou avançar 15 quadros, e \texttt{Home} ou \texttt{0} para voltar ao início), reprodução reversa (tecla \texttt{R}, que inverte a direção de leitura e reaproveita os quadros recém-exibidos já presentes no cache LRU), ajuste dinâmico da taxa de quadros (teclas \texttt{+} e \texttt{-}) e filtros YUV420p em tempo real (teclas \texttt{1} a \texttt{4} ou \texttt{F}: original, escala de cinza zerando crominância em 128, negativo e alto contraste no plano Y).
 
@@ -283,7 +287,24 @@ As medições usaram uma árvore sintética com quadros 3840 por 2160, gerada pe
 
 A leitura de faixas ficou cerca de 30 vezes mais rápida em leitura sequencial, e a meta de 30 quadros por segundo corresponde a 33 ms por quadro. A recuperação de um vídeo sintético 4K de 30 quadros escreveu 373.248.000 bytes em 0,22 s, com o SHA-256 igual ao esperado pelo gerador.
 
-Na validação com o arquivo real fornecido na disciplina (\texttt{arquivo.dat}), que possui 300 quadros (10 segundos a 30 fps), o recuperador reconstruiu exatamente $300 \times 12.441.600 = 3.732.480.000$ bytes íntegros, com resumo SHA-256 idêntico ao de um leitor independente. No player gráfico, o cache LRU elimina a releitura em disco durante retrocessos e saltos dentro da janela configurada, entregando os quadros em memória sem bloqueio de entrada e saída.
+Na validação com o arquivo real fornecido na disciplina (\texttt{arquivo.dat}), que possui 300 quadros (10 segundos a 30 fps), o recuperador reconstruiu exatamente $300 \times 12.441.600 = 3.732.480.000$ bytes íntegros, com resumo SHA-256 idêntico ao de um leitor independente. A Tabela~\ref{tab:lote} mostra o efeito da leitura em lote no arquivo real, com o cache do sistema operacional vazio, em um notebook com Linux e SSD NVMe.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Cenário} & \textbf{Leitura comum} & \textbf{Leitura em lote} \\
+\hline
+Player a 30 quadros/s & 11,8 quadros/s & 30,1 quadros/s \\
+Leitura em ordem, sem limite & 11,4 quadros/s & 31,9 quadros/s \\
+Leitura reversa ou com saltos & $\approx$ 12 quadros/s & $\approx$ 21 quadros/s \\
+\hline
+\end{tabular}
+\caption{Quadros por segundo lendo o arquivo real do disco.}
+\label{tab:lote}
+\end{table}
+
+No player gráfico, o cache LRU elimina a releitura em disco durante retrocessos e saltos dentro da janela configurada, entregando os quadros em memória sem bloqueio de entrada e saída.
 
 \section{\textbf{PROCESSO DE DESENVOLVIMENTO}}
 
@@ -293,7 +314,7 @@ O trabalho foi dividido em três partes: o recuperador e a infraestrutura, o pla
 
 \section{\textbf{CONSIDERAÇÕES FINAIS}}
 
-A recuperação do vídeo e a reprodução direta a partir da árvore B+ em disco atingiram todos os requisitos propostos. A leitura de faixas por encadeamento de folhas reduziu o tempo por quadro 4K de cerca de 170 ms para aproximadamente 5 ms, viabilizando a reprodução fluida em tempo real. A combinação de threads produtoras com buffer circular e cache em tabela de dispersão com política LRU permitiu ainda incorporar controles interativos — como salto de quadros, reprodução reversa, ajuste dinâmico de velocidade e filtros YUV — mantendo a integridade do formato original da árvore em disco.
+A recuperação do vídeo e a reprodução direta a partir da árvore B+ em disco atingiram todos os requisitos propostos. A leitura de faixas por encadeamento de folhas reduziu o tempo por quadro 4K, na árvore sintética em memória, de cerca de 170 ms para aproximadamente 5 ms. Lendo o arquivo real do disco, os 30 quadros por segundo só foram alcançados com a leitura em lote antecipada, e com folga pequena, de modo que um disco mais lento exige manter os quadros no cache. A combinação de uma thread produtora com buffer circular e cache em tabela de dispersão com política LRU permitiu ainda incorporar controles interativos — como salto de quadros, reprodução reversa, ajuste dinâmico de velocidade e filtros YUV — mantendo a integridade do formato original da árvore em disco.
 
 % ============================================================
 % REFERÊNCIAS
@@ -305,7 +326,7 @@ A recuperação do vídeo e a reprodução direta a partir da árvore B+ em disc
 \begin{thebibliography}{1}
 
 \bibitem{RECUPERACAOBMAIS2026}
-SILVA, Miguel Mochizuki; FARIAS, Arthur; NETO, Leudo. \textbf{Recuperação de Vídeo em Árvore B+}: recuperador, leitura por quadro e testes sobre árvores sintéticas. 2026. Disponível em: \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}. Acesso em: 7 dez. 2026.
+SILVA, Miguel Mochizuki; FARIAS, Arthur; NETO, Leudo. \textbf{Recuperação de Vídeo em Árvore B+}: recuperador, player e testes sobre árvores sintéticas. 2026. Disponível em: \url{https://github.com/MiguelMochizuki/periodo4-estruturas-de-dados2-atv02}. Acesso em: 7 dez. 2026.
 
 \end{thebibliography}
 
