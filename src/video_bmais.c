@@ -6,6 +6,7 @@
 
 struct video_bmais_t {
 	BMais arvore;
+	Lote *lote;	/* NULL: leitura comum */
 	size_t tamanho_frame;
 	int total_frames;
 	int chaves_por_frame;
@@ -49,6 +50,7 @@ VideoBMais *video_abrir(const char *dados, const char *raiz,
 	if (!v)
 		return NULL;
 	v->itens = NULL;
+	v->lote = NULL;
 	v->tamanho_frame = (size_t)largura * altura * 3 / 2;
 	if (v->tamanho_frame == 0 || !bmais_abrir(&v->arvore, dados, raiz)) {
 		free(v);
@@ -67,6 +69,7 @@ VideoBMais *video_abrir(const char *dados, const char *raiz,
 	}
 	v->total_frames = (chave + 1) / chaves_por_frame;
 	v->chaves_por_frame = chaves_por_frame;
+	v->lote = lote_abrir(dados);
 	v->itens = malloc((size_t)chaves_por_frame * sizeof *v->itens);
 	if (!v->itens) {
 		video_fechar(v);
@@ -79,6 +82,7 @@ void video_fechar(VideoBMais *v)
 {
 	if (!v)
 		return;
+	lote_fechar(v->lote);
 	bmais_fechar(&v->arvore);
 	free(v->itens);
 	free(v);
@@ -103,7 +107,8 @@ int obter_frame(VideoBMais *v, int n, unsigned char *dst)
 	if (n < 0 || n >= v->total_frames)
 		return 0;
 	base = n * v->chaves_por_frame;
-	if (bmais_ler_faixa(&v->arvore, base, v->itens, v->chaves_por_frame)
+	if (bmais_ler_faixa_lote(&v->arvore, v->lote, base, v->itens,
+				v->chaves_por_frame)
 			!= v->chaves_por_frame)
 		return 0;
 	for (i = 0; i < v->chaves_por_frame; i++) {

@@ -437,6 +437,11 @@ bool bmais_buscar(BMais *a, int chave, tItem *item)
 
 int bmais_ler_faixa(BMais *a, int chave, tItem *itens, int max)
 {
+    return bmais_ler_faixa_lote(a, NULL, chave, itens, max);
+}
+
+int bmais_ler_faixa_lote(BMais *a, Lote *lote, int chave, tItem *itens, int max)
+{
     tNo no;
     int pos = a->raiz;
     int i = 0;
@@ -466,7 +471,8 @@ int bmais_ler_faixa(BMais *a, int chave, tItem *itens, int max)
             itens[copiados++] = no.itens[i];
         if (copiados == max || no.proxima == NULO)
             break;
-        if (!ler_no(a, no.proxima, &no))
+        if (!(lote && lote_ler(lote, posicao(no.proxima), &no, sizeof no))
+                && !ler_no(a, no.proxima, &no))
             return -1;
         i = 0;
     }

@@ -12,8 +12,9 @@
 /player
 /gerar_teste
 
-# Zip da B+ do professor, ja extraido em src/ e include/
+# B+ original do professor (zip e pasta extraida), ja copiada para src/ e include/
 docs/bmais_c.zip
+docs/bmais_c/
 
 # Artefatos de compilacao do relatorio LaTeX
 docs/relatorio/*.aux

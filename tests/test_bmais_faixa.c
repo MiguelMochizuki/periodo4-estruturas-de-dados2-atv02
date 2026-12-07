@@ -75,6 +75,24 @@ static void todo_max_conta_e_ordena(BMais *a)
 	}
 }
 
+/* Com leitura em lote o resultado é o mesmo, inclusive pulando para trás. */
+static void faixa_com_lote_devolve_os_mesmos_itens(BMais *a)
+{
+	static tItem itens[CHAVES];
+	Lote *l = lote_abrir(DADOS);	/* NULL sem O_DIRECT: vale a leitura comum */
+	int inicios[] = {0, 40, 200, 0};
+	int j, i, n;
+
+	for (j = 0; j < 4; j++) {
+		n = bmais_ler_faixa_lote(a, l, inicios[j], itens, CHAVES);
+		assert(n == CHAVES - inicios[j]);
+		for (i = 0; i < n; i++)
+			assert(itens[i].chave == inicios[j] + i
+				&& itens[i].dados[0] == (unsigned char)((inicios[j] + i) % 256));
+	}
+	lote_fechar(l);
+}
+
 /* Cortar o último byte do arquivo faz a leitura de um nó falhar: é erro, não fim da árvore. */
 static void erro_de_leitura_devolve_menos_um(void)
 {
@@ -93,6 +111,12 @@ static void erro_de_leitura_devolve_menos_um(void)
 	assert(truncate(DADOS, tamanho - 1) == 0);
 	assert(bmais_abrir(&a, DADOS, RAIZ));
 	assert(bmais_ler_faixa(&a, 0, itens, CHAVES) == -1);
+	{
+		Lote *l = lote_abrir(DADOS);
+
+		assert(bmais_ler_faixa_lote(&a, l, 0, itens, CHAVES) == -1);
+		lote_fechar(l);
+	}
 	bmais_fechar(&a);
 }
 
@@ -105,6 +129,7 @@ int main(void)
 	faixa_passa_do_fim_devolve_so_o_que_existe(&a);
 	chave_inexistente_devolve_zero(&a);
 	todo_max_conta_e_ordena(&a);
+	faixa_com_lote_devolve_os_mesmos_itens(&a);
 	bmais_fechar(&a);
 	erro_de_leitura_devolve_menos_um();
 	remove(DADOS);
