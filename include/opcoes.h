@@ -6,7 +6,7 @@
 #ifndef OPCOES_H
 #define OPCOES_H
 
-#define OPCOES_THREADS_PADRAO 4
+#define OPCOES_THREADS_PADRAO 1	/* com a leitura em lote, mais threads disputam o disco */
 #define OPCOES_MAX_THREADS 64
 #define OPCOES_BUFFER_PADRAO 8
 #define OPCOES_MAX_BUFFER 256

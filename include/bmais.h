@@ -1,6 +1,8 @@
 #ifndef BMAIS_SEM_CABECALHO_H
 #define BMAIS_SEM_CABECALHO_H
 
+#include "lote.h"
+
 #include <stdbool.h>
 #include <stdio.h>
 
@@ -41,5 +43,20 @@ bool bmais_buscar(BMais *arvore, int chave, tItem *item);
  *         -1 se uma leitura de nó falhar, o que não se confunde com o fim da árvore
  */
 int bmais_ler_faixa(BMais *arvore, int chave, tItem *itens, int max);
+
+/**
+ * @brief bmais_ler_faixa lendo as folhas seguintes em lote.
+ *
+ * A árvore não pode mudar enquanto o lote estiver aberto. Se o lote falhar numa
+ * folha, ela é lida do jeito comum.
+ *
+ * @param arvore árvore aberta por bmais_abrir
+ * @param lote   leitor do arquivo de dados dessa árvore, ou NULL para a leitura comum
+ * @param chave  primeira chave a copiar
+ * @param itens  vetor do chamador, com espaço para max itens
+ * @param max    quantidade máxima de itens a copiar
+ * @return o mesmo de bmais_ler_faixa
+ */
+int bmais_ler_faixa_lote(BMais *arvore, Lote *lote, int chave, tItem *itens, int max);
 
 #endif
