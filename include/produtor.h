@@ -45,6 +45,39 @@ Produtor *produtor_abrir(const char *dados, const char *raiz, int largura, int a
 		int threads, int capacidade, int inicio, int laco);
 
 /**
+ * @brief Ativa ou substitui o cache LRU compartilhado entre as threads produtoras.
+ *
+ * Deve ser chamado antes de iniciar o consumo ou em conjunto com reposicionamento.
+ *
+ * @param p          produtor aberto por produtor_abrir
+ * @param capacidade quantidade máxima de frames no cache (<= 0 desativa)
+ * @return 1 em sucesso, 0 se faltar memória
+ */
+int produtor_definir_cache(Produtor *p, int capacidade);
+
+/**
+ * @brief Consulta os contadores de acertos e falhas do cache LRU do produtor.
+ *
+ * @param p      produtor aberto por produtor_abrir
+ * @param hits   recebe o total de hits (0 se sem cache)
+ * @param misses recebe o total de misses (0 se sem cache)
+ */
+void produtor_estatisticas_cache(const Produtor *p, long long *hits, long long *misses);
+
+/**
+ * @brief Reposiciona a leitura para novo_inicio e define o sentido (normal ou reverso).
+ *
+ * Descarta os frames lidos à frente no buffer circular e retoma o preenchimento
+ * a partir de novo_inicio na direção informada.
+ *
+ * @param p           produtor aberto por produtor_abrir
+ * @param novo_inicio índice do próximo frame a entregar, de 0 a total - 1
+ * @param direcao     1 para avançar, -1 para retroceder
+ * @return 1 em sucesso, 0 se novo_inicio ou direcao forem inválidos
+ */
+int produtor_reposicionar(Produtor *p, int novo_inicio, int direcao);
+
+/**
  * @brief Entrega o próximo frame da sequência, em ordem.
  *
  * Depois de PRODUTOR_PRONTO, chame produtor_liberar antes de pedir o frame

@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "cache.h"
 #include "produtor.h"
 #include "video_bmais.h"
 
@@ -21,6 +22,7 @@ typedef struct {
 typedef struct {
 	struct produtor_t *p;
 	VideoBMais *video;	/* exclusivo desta thread */
+	unsigned char *aux;	/* buffer local para leitura fora da trava */
 } Trabalhador;
 
 struct produtor_t {
@@ -33,7 +35,9 @@ struct produtor_t {
 	int total;
 	size_t tamanho;
 	int inicio;
+	int direcao;		/* 1 para avançar, -1 para retroceder */
 	int laco;
+	long long geracao;	/* incrementada a cada reposicionamento */
 	long long reservadas;	/* posições já reservadas por alguma thread */
 	long long consumidas;	/* posições já liberadas pelo consumidor */
 	int entregue;		/* o slot de consumidas foi entregue e aguarda produtor_liberar */
@@ -42,6 +46,8 @@ struct produtor_t {
 	pthread_mutex_t trava;
 	pthread_cond_t tem_pronto;
 	pthread_cond_t tem_livre;
+	CacheFrames *cache;
+	pthread_mutex_t trava_cache;
 };
 
 /**
@@ -49,15 +55,48 @@ struct produtor_t {
  *
  * @param p   produtor
  * @param pos posição, a partir de 0
- * @return índice do frame, ou -1 se, sem laço, a posição passa do último frame
+ * @return índice do frame, ou -1 se, sem laço, a posição passa dos limites
  */
 static int frame_da_posicao(const struct produtor_t *p, long long pos)
 {
-	long long f = p->inicio + pos;
+	long long f = (long long)p->inicio + pos * (long long)p->direcao;
 
-	if (p->laco)
-		return (int)(f % p->total);
-	return f < p->total ? (int)f : -1;
+	if (p->laco) {
+		long long mod = f % (long long)p->total;
+
+		return (int)(mod < 0 ? mod + p->total : mod);
+	}
+	return (f >= 0 && f < p->total) ? (int)f : -1;
+}
+
+/**
+ * @brief Obtém um frame usando o cache LRU compartilhado ou lendo da árvore B+.
+ *
+ * @param t     trabalhador da thread atual
+ * @param frame índice do frame desejado
+ * @param dst   buffer de destino com p->tamanho bytes
+ * @return 1 em sucesso, 0 em falha
+ */
+static int ler_com_cache(Trabalhador *t, int frame, unsigned char *dst)
+{
+	struct produtor_t *p = t->p;
+	int ok;
+
+	pthread_mutex_lock(&p->trava_cache);
+	if (p->cache && cache_obter(p->cache, frame, dst)) {
+		pthread_mutex_unlock(&p->trava_cache);
+		return 1;
+	}
+	pthread_mutex_unlock(&p->trava_cache);
+
+	ok = obter_frame(t->video, frame, dst);
+	if (ok) {
+		pthread_mutex_lock(&p->trava_cache);
+		if (p->cache)
+			cache_inserir(p->cache, frame, dst);
+		pthread_mutex_unlock(&p->trava_cache);
+	}
+	return ok;
 }
 
 /**
@@ -65,7 +104,7 @@ static int frame_da_posicao(const struct produtor_t *p, long long pos)
  *
  * Reserva a próxima posição, espera o slot dela ficar livre, lê o frame sem a
  * trava (as leituras das threads correm em paralelo) e marca o slot como pronto
- * ou falho. Termina ao parar, ao passar do último frame sem laço ou numa falha.
+ * ou falho caso a geração não tenha mudado durante a leitura.
  *
  * @param arg Trabalhador da thread
  * @return NULL
@@ -77,35 +116,52 @@ static void *produzir(void *arg)
 
 	pthread_mutex_lock(&p->trava);
 	while (!p->parar) {
+		long long geracao = p->geracao;
 		long long pos = p->reservadas;
 		int frame = frame_da_posicao(p, pos);
 		Slot *s;
 		int ok;
 
-		if (frame < 0)
-			break;
+		if (frame < 0) {
+			pthread_cond_wait(&p->tem_livre, &p->trava);
+			continue;
+		}
 		p->reservadas++;
-		while (!p->parar && pos >= p->consumidas + p->capacidade)
+		while (!p->parar && p->geracao == geracao
+				&& pos >= p->consumidas + p->capacidade)
 			pthread_cond_wait(&p->tem_livre, &p->trava);
 		if (p->parar)
 			break;
-		s = &p->slots[pos % p->capacidade];
+		if (p->geracao != geracao)
+			continue;
 		pthread_mutex_unlock(&p->trava);
-		ok = obter_frame(t->video, frame, s->dados);
+		ok = ler_com_cache(t, frame, t->aux);
 		pthread_mutex_lock(&p->trava);
+		if (p->parar)
+			break;
+		if (p->geracao != geracao)
+			continue;
+		s = &p->slots[pos % p->capacidade];
+		if (ok) {
+			unsigned char *troca = s->dados;
+
+			s->dados = t->aux;
+			t->aux = troca;
+		}
 		s->posicao = pos;
 		s->frame = frame;
 		s->estado = ok ? PRONTO : FALHOU;
 		pthread_cond_broadcast(&p->tem_pronto);
 		if (!ok)
-			break;
+			while (!p->parar && p->geracao == geracao)
+				pthread_cond_wait(&p->tem_livre, &p->trava);
 	}
 	pthread_mutex_unlock(&p->trava);
 	return NULL;
 }
 
 /**
- * @brief Inicializa a trava e as duas condições, desfazendo o que der certo se algo falhar.
+ * @brief Inicializa as travas e as duas condições, desfazendo o que der certo se algo falhar.
  *
  * @param p produtor
  * @return 1 em sucesso, 0 em falha
@@ -114,12 +170,18 @@ static int iniciar_sincronizacao(struct produtor_t *p)
 {
 	if (pthread_mutex_init(&p->trava, NULL) != 0)
 		return 0;
+	if (pthread_mutex_init(&p->trava_cache, NULL) != 0) {
+		pthread_mutex_destroy(&p->trava);
+		return 0;
+	}
 	if (pthread_cond_init(&p->tem_pronto, NULL) != 0) {
+		pthread_mutex_destroy(&p->trava_cache);
 		pthread_mutex_destroy(&p->trava);
 		return 0;
 	}
 	if (pthread_cond_init(&p->tem_livre, NULL) != 0) {
 		pthread_cond_destroy(&p->tem_pronto);
+		pthread_mutex_destroy(&p->trava_cache);
 		pthread_mutex_destroy(&p->trava);
 		return 0;
 	}
@@ -158,6 +220,11 @@ static int iniciar(struct produtor_t *p, const char *dados, const char *raiz,
 	p->tamanho = video_tamanho_frame(p->trabalhadores[0].video);
 	if (p->inicio < 0 || p->inicio >= p->total)
 		return 0;
+	for (i = 0; i < p->n_threads; i++) {
+		p->trabalhadores[i].aux = malloc(p->tamanho);
+		if (!p->trabalhadores[i].aux)
+			return 0;
+	}
 	for (i = 0; i < p->capacidade; i++) {
 		p->slots[i].posicao = -1;
 		p->slots[i].dados = malloc(p->tamanho);
@@ -188,12 +255,72 @@ Produtor *produtor_abrir(const char *dados, const char *raiz, int largura, int a
 	p->n_threads = threads;
 	p->capacidade = capacidade;
 	p->inicio = inicio;
+	p->direcao = 1;
 	p->laco = laco != 0;
 	if (!iniciar(p, dados, raiz, largura, altura)) {
 		produtor_fechar(p);
 		return NULL;
 	}
 	return p;
+}
+
+int produtor_definir_cache(Produtor *p, int capacidade)
+{
+	CacheFrames *novo = NULL;
+	CacheFrames *antigo;
+
+	if (!p)
+		return 0;
+	if (capacidade > 0) {
+		novo = cache_criar(capacidade, p->tamanho);
+		if (!novo)
+			return 0;
+	}
+	pthread_mutex_lock(&p->trava_cache);
+	antigo = p->cache;
+	p->cache = novo;
+	pthread_mutex_unlock(&p->trava_cache);
+	cache_destruir(antigo);
+	return 1;
+}
+
+void produtor_estatisticas_cache(const Produtor *p, long long *hits, long long *misses)
+{
+	struct produtor_t *mp = (struct produtor_t *)p;
+
+	if (hits)
+		*hits = 0;
+	if (misses)
+		*misses = 0;
+	if (!mp)
+		return;
+	pthread_mutex_lock(&mp->trava_cache);
+	if (mp->cache)
+		cache_estatisticas(mp->cache, hits, misses);
+	pthread_mutex_unlock(&mp->trava_cache);
+}
+
+int produtor_reposicionar(Produtor *p, int novo_inicio, int direcao)
+{
+	int i;
+
+	if (!p || novo_inicio < 0 || novo_inicio >= p->total
+			|| (direcao != 1 && direcao != -1))
+		return 0;
+	pthread_mutex_lock(&p->trava);
+	p->geracao++;
+	p->inicio = novo_inicio;
+	p->direcao = direcao;
+	p->reservadas = 0;
+	p->consumidas = 0;
+	p->entregue = 0;
+	for (i = 0; i < p->capacidade; i++) {
+		p->slots[i].posicao = -1;
+		p->slots[i].estado = LIVRE;
+	}
+	pthread_cond_broadcast(&p->tem_livre);
+	pthread_mutex_unlock(&p->trava);
+	return 1;
 }
 
 /**
@@ -291,11 +418,16 @@ void produtor_fechar(Produtor *p)
 			pthread_join(p->threads[i], NULL);
 		pthread_cond_destroy(&p->tem_livre);
 		pthread_cond_destroy(&p->tem_pronto);
+		pthread_mutex_destroy(&p->trava_cache);
 		pthread_mutex_destroy(&p->trava);
 	}
-	if (p->trabalhadores)
-		for (i = 0; i < p->n_threads; i++)
+	cache_destruir(p->cache);
+	if (p->trabalhadores) {
+		for (i = 0; i < p->n_threads; i++) {
 			video_fechar(p->trabalhadores[i].video);
+			free(p->trabalhadores[i].aux);
+		}
+	}
 	if (p->slots)
 		for (i = 0; i < p->capacidade; i++)
 			free(p->slots[i].dados);

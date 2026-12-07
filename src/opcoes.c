@@ -28,7 +28,7 @@ static int ler_int(const char *texto, int min, int max, int *valor)
 }
 
 /**
- * @brief Lê o valor da opção argv[*i] (-t, -b, -n ou -c), avançando *i.
+ * @brief Lê o valor da opção argv[*i] (-t, -b, -m, -n ou -c), avançando *i.
  *
  * @param argc quantidade de argumentos
  * @param argv argumentos
@@ -42,7 +42,7 @@ static const char *ler_opcao(int argc, char **argv, int *i, Opcoes *o)
 	const char *valor;
 
 	if (*i + 1 >= argc)
-		return "opção sem valor (-t, -b, -n e -c pedem um valor)";
+		return "opção sem valor (-t, -b, -m, -n e -c pedem um valor)";
 	valor = argv[++*i];
 	switch (letra) {
 	case 't':
@@ -51,6 +51,9 @@ static const char *ler_opcao(int argc, char **argv, int *i, Opcoes *o)
 	case 'b':
 		return ler_int(valor, 1, OPCOES_MAX_BUFFER, &o->buffer)
 			? NULL : "-b: buffer deve ser um inteiro de 1 a 256 frames";
+	case 'm':
+		return ler_int(valor, 0, OPCOES_MAX_CACHE, &o->cache)
+			? NULL : "-m: cache deve ser um inteiro de 0 a 512 frames";
 	case 'n':
 		return ler_int(valor, 0, INT_MAX, &o->frames)
 			? NULL : "-n: frames deve ser um inteiro >= 0";
@@ -74,6 +77,7 @@ static void padroes(Opcoes *o)
 	o->fps = 30;
 	o->threads = OPCOES_THREADS_PADRAO;
 	o->buffer = OPCOES_BUFFER_PADRAO;
+	o->cache = OPCOES_CACHE_PADRAO;
 	o->frames = 0;
 	o->laco = 1;
 	o->captura = NULL;
@@ -92,7 +96,8 @@ const char *opcoes_ler(int argc, char **argv, Opcoes *o)
 		if (strcmp(a, "-s") == 0) {
 			o->laco = 0;
 		} else if (strcmp(a, "-t") == 0 || strcmp(a, "-b") == 0
-				|| strcmp(a, "-n") == 0 || strcmp(a, "-c") == 0) {
+				|| strcmp(a, "-m") == 0 || strcmp(a, "-n") == 0
+				|| strcmp(a, "-c") == 0) {
 			const char *erro = ler_opcao(argc, argv, &i, o);
 
 			if (erro)

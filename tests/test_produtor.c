@@ -177,6 +177,73 @@ static void erro_de_leitura_chega_em_ordem(void)
 	produtor_fechar(p);
 }
 
+/* Reposiciona para o frame 2 e toca em reverso com laço: 2, 1, 0, 39, 38. */
+static void reposicionar_seek_e_reverso_com_laco(void)
+{
+	Produtor *p = produtor_abrir(DADOS, RAIZ, 64, 36, 3, 4, 0, 1);
+	const unsigned char *quadro;
+	int esperados[] = {2, 1, 0, 39, 38};
+	int n, k;
+
+	assert(p != NULL);
+	assert(produtor_reposicionar(p, -1, 1) == 0);
+	assert(produtor_reposicionar(p, FRAMES, 1) == 0);
+	assert(produtor_reposicionar(p, 0, 0) == 0);
+
+	consome(p, 0, 5, -1);
+	assert(produtor_reposicionar(p, 2, -1) == 1);
+	for (k = 0; k < 5; k++) {
+		assert(produtor_proximo(p, -1, &quadro, &n) == PRODUTOR_PRONTO);
+		assert(n == esperados[k]);
+		confere_frame(quadro, esperados[k]);
+		produtor_liberar(p);
+	}
+	produtor_fechar(p);
+}
+
+/* Sem laço e em reverso a partir do 3: entrega 3, 2, 1, 0 e depois PRODUTOR_FIM. */
+static void reverso_sem_laco_termina_no_zero(void)
+{
+	Produtor *p = produtor_abrir(DADOS, RAIZ, 64, 36, 2, 4, 0, 0);
+	const unsigned char *quadro;
+	int n, k;
+
+	assert(p != NULL);
+	assert(produtor_reposicionar(p, 3, -1) == 1);
+	for (k = 3; k >= 0; k--) {
+		assert(produtor_proximo(p, -1, &quadro, &n) == PRODUTOR_PRONTO);
+		assert(n == k);
+		confere_frame(quadro, k);
+		produtor_liberar(p);
+	}
+	assert(produtor_proximo(p, -1, &quadro, &n) == PRODUTOR_FIM);
+	produtor_fechar(p);
+}
+
+/* Com cache ativo, retroceder pelos últimos frames gera acertos (hits) no cache LRU. */
+static void cache_lru_reaproveita_frames_no_retrocesso(void)
+{
+	Produtor *p = produtor_abrir(DADOS, RAIZ, 64, 36, 2, 2, 0, 0);
+	const unsigned char *quadro;
+	long long hits = 0, misses = 0;
+	int n, k;
+
+	assert(p != NULL);
+	assert(produtor_definir_cache(p, 16) == 1);
+	consome(p, 0, 6, -1);
+
+	assert(produtor_reposicionar(p, 5, -1) == 1);
+	for (k = 5; k >= 0; k--) {
+		assert(produtor_proximo(p, -1, &quadro, &n) == PRODUTOR_PRONTO);
+		assert(n == k);
+		confere_frame(quadro, k);
+		produtor_liberar(p);
+	}
+	produtor_estatisticas_cache(p, &hits, &misses);
+	assert(hits >= 6 && misses >= 6);
+	produtor_fechar(p);
+}
+
 int main(void)
 {
 	alarm(120);	/* um impasse entre threads derruba o teste em vez de travá-lo */
@@ -189,7 +256,10 @@ int main(void)
 	liberar_so_depois_de_entregar();
 	fechar_com_threads_bloqueadas();
 	parametros_invalidos_devolvem_nulo();
-	erro_de_leitura_chega_em_ordem();
+	reposicionar_seek_e_reverso_com_laco();
+	reverso_sem_laco_termina_no_zero();
+	cache_lru_reaproveita_frames_no_retrocesso();
+	erro_de_leitura_chega_em_ordem();	/* corrompe o arquivo no disco: fica por último */
 	remove(DADOS);
 	remove(RAIZ);
 	puts("ok");
