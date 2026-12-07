@@ -8,12 +8,14 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Farias. Meta: nota 10.
 ## Estado atual
 
 - `src/` e `include/` contêm a B+ fornecida (`bmais`, `pilha`), com uma única
-  adição ao `bmais.c`/`bmais.h`: `bmais_ler_faixa`. Nada existente foi alterado.
+  adição ao `bmais.c`/`bmais.h`: `bmais_ler_faixa` e a variante
+  `bmais_ler_faixa_lote`. Nada existente foi alterado.
 - Existem `video_abrir`/`video_total_frames`/`obter_frame` (módulo `video_bmais`),
   `bmais_ler_faixa`, o gerador de B+ sintética (`gerador`, CLI `gerar_teste`), o
   recuperador (`recuperador`, CLI `recuperar`), o player SDL (`player`, sobre os
   módulos `produtor` e `opcoes`) e o `Makefile` com `make test`, `make bench`,
-  `make play` e `make tsan`. Falta o cache e os extras.
+  `make play` e `make tsan`, o cache hash/LRU com os extras do player (`cache`)
+  e a leitura em lote (`lote`).
 - O `arquivo.dat` (vídeo real) não é versionado. Baixe-o e coloque em `docs/`,
   junto do `docs/raizABM.dat` (índice do nó raiz, já versionado).
 - Validação com o `arquivo.dat` real: 300 frames (10 s); o `recuperar` escreve
@@ -29,12 +31,12 @@ Um issue por entregável no GitHub:
 1. (A, #1) Recuperador, gerador de teste sintético e Makefile: pronto e
    validado com o `arquivo.dat` real (ver Estado atual).
 2. (B, #2) Player SDL que lê direto da B+ por `obter_frame`: pronto.
-3. (C, #3) Cache de frames (tabela hash + LRU) e extras.
-4. (#17) Texto de entrega: rascunho em `docs/relatorio/main.tex`, no modelo da UFPB
-   usado no trabalho anterior. Compile com `cd docs/relatorio && latexmk -pdf main.tex`.
-   Os trechos em vermelho (`\pendente{...}`) faltam: player, cache e extras,
-   medição com o `arquivo.dat` real, conclusão e a declaração das ferramentas
-   usadas, que é do grupo. Vídeo da execução ainda por fazer.
+3. (C, #3) Cache de frames (tabela hash + LRU) e extras: pronto.
+4. (#17) Texto de entrega: o enunciado pede um ou dois parágrafos; o relatório em
+   `docs/relatorio/main.tex` é bem maior e falta tirar dele o texto curto, citar a
+   leitura em lote e decidir a declaração das ferramentas (`\pendente`), que é do
+   grupo. Compile com `cd docs/relatorio && latexmk -pdf main.tex`. Vídeo da
+   execução ainda por fazer.
 
 ## Decisões
 
@@ -44,6 +46,14 @@ Um issue por entregável no GitHub:
   `bmais_ler_faixa`, que lê cada folha uma vez (a leitura chave a chave copia
   ~104 KB por busca e não passa de ~6 fps em 4K). O `bmais.c` indenta com
   espaços; o código novo dentro dele segue o arquivo.
+- Leitura em lote (`lote`): no Linux, as folhas são lidas com `O_DIRECT` em
+  janelas de 8 MB, e a janela seguinte é pedida (`aio_read`) enquanto a atual é
+  consumida. O `arquivo.dat` tem 7,58 GB para 10 s de vídeo, então 30 fps pedem
+  ~760 MB/s. Medido em um NVMe, com o cache do sistema vazio: de ~12 para 30,1 fps
+  no player, sem espera pela B+. Reverso e saltos: de ~12 para ~21 fps. Com mais de
+  uma thread as leituras disputam o disco e o fps cai, por isso o padrão passou a
+  ser `-t 1`. Sem `O_DIRECT` (macOS), ou com a variável `BMAIS_SEM_LOTE` definida,
+  vale a leitura comum, que rende mais com `-t 4`.
 - Erros: `bmais_ler_faixa` devolve -1 em erro de leitura (0 é árvore vazia ou
   chave inexistente); `recuperar_arquivo` devolve `long long`, com -1 em
   qualquer falha, inclusive árvore sem a chave 0; `obter_frame` devolve 0 se
