@@ -9,7 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#ifdef O_DIRECT
+#if defined(O_DIRECT) || defined(F_NOCACHE)	/* Linux ou macOS */
 
 #define JANELA (8L << 20)	/* medido: 4 a 32 MB passam de 30 fps; 8 e 16 são os melhores */
 #define MAXIMO (128L << 10)	/* maior pedido (cabe um nó); é também a sobreposição entre janelas */
@@ -59,6 +59,22 @@ static int contem(const Lote *l, int w, long pos, long n)
 	return pos >= l->ini[w] && pos + n <= l->ini[w] + l->n[w];
 }
 
+/* Abre para ler do disco sem passar pelo cache do sistema; -1 se não der. */
+static int abrir_sem_cache(const char *caminho)
+{
+#ifdef O_DIRECT
+	return open(caminho, O_RDONLY | O_DIRECT);
+#else
+	int fd = open(caminho, O_RDONLY);
+
+	if (fd >= 0 && fcntl(fd, F_NOCACHE, 1) < 0) {
+		close(fd);
+		return -1;
+	}
+	return fd;
+#endif
+}
+
 Lote *lote_abrir(const char *caminho)
 {
 	Lote *l;
@@ -69,7 +85,7 @@ Lote *lote_abrir(const char *caminho)
 	l = calloc(1, sizeof *l);
 	if (l == NULL)
 		return NULL;
-	l->fd = open(caminho, O_RDONLY | O_DIRECT);
+	l->fd = abrir_sem_cache(caminho);
 	if (l->fd >= 0 && posix_memalign(&a, ALINHAMENTO, JANELA) == 0) {
 		l->buf[0] = a;
 		if (posix_memalign(&b, ALINHAMENTO, JANELA) == 0) {
@@ -116,7 +132,7 @@ void lote_fechar(Lote *l)
 	free(l);
 }
 
-#else	/* sem O_DIRECT (macOS, por exemplo): quem chama lê do jeito comum */
+#else	/* outros sistemas: quem chama lê do jeito comum */
 
 Lote *lote_abrir(const char *caminho)
 {

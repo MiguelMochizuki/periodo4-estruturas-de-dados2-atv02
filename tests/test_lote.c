@@ -80,19 +80,33 @@ static void abrir_invalido_desligado_e_fechar(void)
 	lote_fechar(l);
 }
 
+/* O lote só existe com O_DIRECT (e um sistema de arquivos que o aceite) ou F_NOCACHE. */
+static int ha_leitura_sem_cache(void)
+{
+#ifdef O_DIRECT
+	int fd = open(ARQUIVO, O_RDONLY | O_DIRECT);
+
+	if (fd < 0)
+		return 0;
+	close(fd);
+	return 1;
+#elif defined(F_NOCACHE)
+	return 1;
+#else
+	return 0;
+#endif
+}
+
 int main(void)
 {
 	Lote *l;
-	int fd;
 
 	cria_arquivo();
-	fd = open(ARQUIVO, O_RDONLY | O_DIRECT);
-	if (fd < 0) {
-		puts("ok (sistema de arquivos sem O_DIRECT: teste do lote pulado)");
+	if (!ha_leitura_sem_cache()) {
+		puts("ok (sem leitura direta do disco aqui: teste do lote pulado)");
 		remove(ARQUIVO);
 		return 0;
 	}
-	close(fd);
 	l = lote_abrir(ARQUIVO);
 	assert(l != NULL);
 	sequencial_devolve_os_bytes_do_arquivo(l);

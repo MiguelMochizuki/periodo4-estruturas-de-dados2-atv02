@@ -2,7 +2,7 @@
  * @file lote.h
  * @brief Leitura em lote de um arquivo, com a janela seguinte lida em paralelo.
  *
- * Usa O_DIRECT e duas janelas de 8 MB: enquanto uma é consumida, a outra é lida do
+ * Usa O_DIRECT (Linux) ou F_NOCACHE (macOS) e duas janelas de 8 MB: enquanto uma é consumida, a outra é lida do
  * disco. Só serve para arquivos que não mudam enquanto o lote está aberto.
  */
 
@@ -18,7 +18,7 @@ typedef struct lote_t Lote;
  * @brief Abre um arquivo para leitura em lote.
  *
  * @param caminho arquivo a ler
- * @return leitor, ou NULL se o arquivo não abrir, se o sistema não tiver O_DIRECT,
+ * @return leitor, ou NULL se o arquivo não abrir, se o sistema não tiver nenhum dos dois,
  *         se faltar memória ou se a variável de ambiente BMAIS_SEM_LOTE existir.
  *         Quem chama deve então ler do jeito comum.
  */
