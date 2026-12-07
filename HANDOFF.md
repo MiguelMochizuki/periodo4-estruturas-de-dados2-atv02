@@ -7,9 +7,11 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Farias. Meta: nota 10.
 
 ## Estado atual
 
-- `src/` e `include/` contêm a B+ fornecida (`bmais`, `pilha`), com uma única
-  adição ao `bmais.c`/`bmais.h`: `bmais_ler_faixa` e a variante
-  `bmais_ler_faixa_lote`. Nada existente foi alterado.
+- Os três níveis do enunciado (recuperador, player direto da B+ e extras) estão na
+  `main`. Falta só a entrega (ver Próximos passos).
+- `src/` e `include/` contêm a B+ fornecida (`bmais`, `pilha`). As únicas adições
+  ao `bmais.c`/`bmais.h` são `bmais_ler_faixa` e `bmais_ler_faixa_lote`; nada
+  existente foi alterado.
 - Existem `video_abrir`/`video_total_frames`/`obter_frame` (módulo `video_bmais`),
   `bmais_ler_faixa`, o gerador de B+ sintética (`gerador`, CLI `gerar_teste`), o
   recuperador (`recuperador`, CLI `recuperar`), o player SDL (`player`, sobre os
@@ -26,17 +28,18 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Farias. Meta: nota 10.
 
 ## Próximos passos
 
-Um issue por entregável no GitHub:
+Só falta a entrega (issue #17):
 
-1. (A, #1) Recuperador, gerador de teste sintético e Makefile: pronto e
-   validado com o `arquivo.dat` real (ver Estado atual).
-2. (B, #2) Player SDL que lê direto da B+ por `obter_frame`: pronto.
-3. (C, #3) Cache de frames (tabela hash + LRU) e extras: pronto.
-4. (#17) Texto de entrega: o enunciado pede um ou dois parágrafos; o relatório em
-   `docs/relatorio/main.tex` é bem maior e falta tirar dele o texto curto, citar a
-   leitura em lote e decidir a declaração das ferramentas (`\pendente`), que é do
-   grupo. Compile com `cd docs/relatorio && latexmk -pdf main.tex`. Vídeo da
-   execução ainda por fazer.
+1. Texto de um ou dois parágrafos citando as estruturas e técnicas. Partir do
+   resumo de `docs/relatorio/main.tex` (`cd docs/relatorio && latexmk -pdf main.tex`),
+   citar a leitura em lote e explicar que o player usa `bmais_ler_faixa` (desce a
+   árvore uma vez e segue as folhas) em vez de `bmais_buscar` chave a chave.
+2. Declarar as ferramentas de IA usadas, conforme a regra da disciplina (é o
+   `\pendente` que resta no relatório; decisão do grupo).
+3. Gravar o vídeo da execução em Linux (`make play DADOS=...`), com os programas
+   pesados fechados: a folga sobre 30 fps é pequena. Em disco mais lento,
+   `PLAYER_ARGS="-m 300"` e gravar da segunda volta em diante (usa ~3,7 GB de RAM).
+4. Decidir se o repositório fica público, já que o relatório cita a URL.
 
 ## Decisões
 
@@ -95,7 +98,7 @@ Um issue por entregável no GitHub:
 |-------|-------------|
 | A: recuperador, gerador de teste, Makefile | Miguel (@MiguelMochizuki) |
 | B: player SDL | Leudo (@LeudoNeto) |
-| C: cache hash/LRU e extras | Arthur (@ArthurMega) |
+| C: cache hash/LRU e extras | Arthur (@ArthurMrga) |
 | Texto de entrega e vídeo | todos, no final |
 
 Fluxo: branches `tipo/descricao`, commits no padrão Conventional Commits,
@@ -132,5 +135,6 @@ Para ver a janela do player, o container usa o WSLg do Windows 11:
 Com o `arquivo.dat` fora de `docs/`, monte-o à parte, como
 `-v "$env:USERPROFILE\Downloads\arquivo.dat:/dados/arquivo.dat"`, e acrescente
 `DADOS=/dados/arquivo.dat`. Lendo do disco do Windows, o player fica em ~14 fps
-com `-t 8`; os 30 fps pedem os dados num disco Linux local (Linux ou macOS
+com `-t 8` (medido antes da leitura em lote, que muda o padrão para `-t 1`; vale
+comparar os dois, com e sem `BMAIS_SEM_LOTE=1`). Os 30 fps pedem os dados num disco Linux local (Linux ou macOS
 nativos, ou um volume do Docker).
