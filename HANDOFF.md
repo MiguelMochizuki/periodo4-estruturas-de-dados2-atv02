@@ -46,14 +46,15 @@ Um issue por entregável no GitHub:
   `bmais_ler_faixa`, que lê cada folha uma vez (a leitura chave a chave copia
   ~104 KB por busca e não passa de ~6 fps em 4K). O `bmais.c` indenta com
   espaços; o código novo dentro dele segue o arquivo.
-- Leitura em lote (`lote`): no Linux, as folhas são lidas com `O_DIRECT` em
-  janelas de 8 MB, e a janela seguinte é pedida (`aio_read`) enquanto a atual é
+- Leitura em lote (`lote`): as folhas são lidas sem o cache do sistema (`O_DIRECT`
+  no Linux, `F_NOCACHE` no macOS) em janelas de 8 MB, e a janela seguinte é pedida (`aio_read`) enquanto a atual é
   consumida. O `arquivo.dat` tem 7,58 GB para 10 s de vídeo, então 30 fps pedem
   ~760 MB/s. Medido em um NVMe, com o cache do sistema vazio: de ~12 para 30,1 fps
   no player, sem espera pela B+. Reverso e saltos: de ~12 para ~21 fps. Com mais de
   uma thread as leituras disputam o disco e o fps cai, por isso o padrão passou a
-  ser `-t 1`. Sem `O_DIRECT` (macOS), ou com a variável `BMAIS_SEM_LOTE` definida,
-  vale a leitura comum, que rende mais com `-t 4`.
+  ser `-t 1`. Em outros sistemas, ou com a variável
+  `BMAIS_SEM_LOTE` definida, vale a leitura comum, que rende mais com `-t 4`. No
+  macOS o código compila e passa nos testes, mas o fps ainda não foi medido.
 - Erros: `bmais_ler_faixa` devolve -1 em erro de leitura (0 é árvore vazia ou
   chave inexistente); `recuperar_arquivo` devolve `long long`, com -1 em
   qualquer falha, inclusive árvore sem a chave 0; `obter_frame` devolve 0 se
