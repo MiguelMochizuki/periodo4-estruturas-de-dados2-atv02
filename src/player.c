@@ -2,8 +2,10 @@
  * @file player.c
  * @brief Player SDL que lê cada frame direto da B+: player [opções] dados raiz [largura altura [fps]].
  *
- * Os frames vêm de obter_frame, por threads produtoras com buffer circular
- * (produtor.h); nada do vídeo é recriado em disco. Teclas: espaço pausa, Esc ou q sai.
+ * Os frames vêm de obter_frame, por threads produtoras com buffer circular e cache
+ * LRU (produtor.h); nada do vídeo é recriado em disco. Teclas: espaço pausa,
+ * setas pulam frames, Home volta ao início, r inverte o sentido, +/- muda o fps,
+ * 1..4 ou f troca o filtro YUV, Esc ou q sai.
  */
 
 #include "opcoes.h"
@@ -11,16 +13,33 @@
 
 #include <SDL.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define SALTO_FRAMES 15
+
+enum {
+	FILTRO_NENHUM = 0,
+	FILTRO_CINZA,
+	FILTRO_NEGATIVO,
+	FILTRO_CONTRASTE,
+	TOTAL_FILTROS
+};
+
+static const char *const NOMES_FILTROS[TOTAL_FILTROS] = {
+	"original", "cinza", "negativo", "contraste"
+};
 
 static const char USO[] =
 	"uso: %s [opções] dados raiz [largura altura [fps]]\n"
 	"  largura altura fps  padrão 3840 2160 30; fps 0 exibe o mais rápido possível\n"
 	"  -t threads          threads produtoras, cada uma com seu VideoBMais (padrão %d)\n"
 	"  -b frames           frames lidos à frente no buffer circular (padrão %d)\n"
+	"  -m frames           capacidade do cache LRU de frames (padrão %d; 0 desativa)\n"
 	"  -n frames           sai depois de exibir esse número de frames\n"
 	"  -s                  toca uma vez e sai, em vez de voltar ao início\n"
 	"  -c arquivo.bmp      salva a tela do primeiro frame exibido\n"
-	"teclas: espaço pausa, Esc ou q sai\n";
+	"teclas: espaço pausa, setas pulam, Home início, r reverso, +/- fps, 1..4/f filtro, Esc/q sai\n";
 
 /** @brief Janela, renderer e textura IYUV do player. */
 typedef struct {
@@ -168,25 +187,113 @@ static void fechar_tela(Tela *t)
 }
 
 /**
+ * @brief Calcula o índice de destino após deslocar delta frames a partir de atual.
+ *
+ * @param atual frame atual
+ * @param delta deslocamento positivo ou negativo
+ * @param total quantidade total de frames
+ * @param laco  1 se o vídeo dá a volta nos extremos, 0 se limita em [0, total - 1]
+ * @return índice válido no intervalo [0, total - 1]
+ */
+static int calcular_salto(int atual, int delta, int total, int laco)
+{
+	long long alvo = (long long)atual + (long long)delta;
+
+	if (laco) {
+		long long mod = alvo % (long long)total;
+
+		return (int)(mod < 0 ? mod + total : mod);
+	}
+	if (alvo < 0)
+		return 0;
+	if (alvo >= total)
+		return total - 1;
+	return (int)alvo;
+}
+
+/**
+ * @brief Aplica o filtro YUV420p selecionado e devolve o buffer a enviar à textura.
+ *
+ * Quando filtro == FILTRO_NENHUM, devolve src diretamente sem cópia extra.
+ *
+ * @param src    frame original em yuv420p
+ * @param aux    buffer auxiliar de mesmo tamanho que src
+ * @param y_tam  quantidade de bytes do plano Y (largura * altura)
+ * @param filtro código do filtro ativo
+ * @return ponteiro para os dados prontos para SDL_UpdateYUVTexture
+ */
+static const unsigned char *aplicar_filtro_yuv(const unsigned char *src,
+		unsigned char *aux, size_t y_tam, int filtro)
+{
+	size_t uv_tam = y_tam / 2;
+	size_t total = y_tam + uv_tam;
+	size_t i;
+
+	if (filtro == FILTRO_NENHUM || !aux)
+		return src;
+	if (filtro == FILTRO_CINZA) {
+		memcpy(aux, src, y_tam);
+		memset(aux + y_tam, 128, uv_tam);
+		return aux;
+	}
+	if (filtro == FILTRO_NEGATIVO) {
+		for (i = 0; i < total; i++)
+			aux[i] = (unsigned char)(255 - src[i]);
+		return aux;
+	}
+	for (i = 0; i < y_tam; i++) {
+		int v = 128 + ((int)src[i] - 128) * 3 / 2;
+
+		aux[i] = (unsigned char)(v < 0 ? 0 : (v > 255 ? 255 : v));
+	}
+	memcpy(aux + y_tam, src + y_tam, uv_tam);
+	return aux;
+}
+
+/**
+ * @brief Atualiza a textura IYUV do SDL aplicando o filtro selecionado.
+ *
+ * @param tex     textura IYUV de destino
+ * @param quadro  dados do frame em yuv420p
+ * @param aux     buffer auxiliar para filtros
+ * @param largura largura do frame
+ * @param y_tam   tamanho do plano Y
+ * @param filtro  filtro YUV ativo
+ * @return 1 em sucesso, 0 em falha do SDL
+ */
+static int atualizar_textura(SDL_Texture *tex, const unsigned char *quadro,
+		unsigned char *aux, int largura, size_t y_tam, int filtro)
+{
+	const unsigned char *dados = aplicar_filtro_yuv(quadro, aux, y_tam, filtro);
+
+	return SDL_UpdateYUVTexture(tex, NULL, dados, largura,
+			dados + y_tam, largura / 2,
+			dados + y_tam + y_tam / 4, largura / 2) == 0;
+}
+
+/**
  * @brief Laço do player: eventos, um frame por período e redesenho quando há frame novo.
  *
  * O prazo de cada frame avança um período; se o frame chega atrasado, o próximo
  * prazo conta a partir dele, sem acelerar para compensar. O tempo em que um frame
  * já devia estar na tela mas ainda não tinha saído da B+ é somado como espera.
  *
- * @param o opções do player
- * @param p produtor aberto
- * @param t janela, renderer e textura
+ * @param o   opções do player
+ * @param p   produtor aberto
+ * @param t   janela, renderer e textura
+ * @param aux buffer auxiliar de tamanho de um frame para os filtros YUV
  * @return 0 ao sair normalmente, 1 se a leitura de um frame falhar
  */
-static int reproduzir(const Opcoes *o, Produtor *p, Tela *t)
+static int reproduzir(const Opcoes *o, Produtor *p, Tela *t, unsigned char *aux)
 {
-	const double periodo = o->fps > 0 ? 1.0 / o->fps : 0.0;
 	const size_t y = (size_t)o->largura * (size_t)o->altura;
 	const int total = produtor_total_frames(p);
+	int fps_atual = o->fps;
+	double periodo = fps_atual > 0 ? 1.0 / fps_atual : 0.0;
 	double inicio = agora();
 	double prazo = inicio, marco = inicio, espera = 0.0;
 	int exibidos = 0, desde_marco = 0, frame = 0, proximo = 0;
+	int direcao = 1, filtro = FILTRO_NENHUM, forcar_frame = 0;
 	int pausado = 0, redesenhar = 0, capturar = o->captura != NULL;
 	int rodando = 1, status = 0;
 
@@ -195,12 +302,56 @@ static int reproduzir(const Opcoes *o, Produtor *p, Tela *t)
 		double t0;
 
 		while (SDL_PollEvent(&e)) {
-			if (e.type == SDL_QUIT || (e.type == SDL_KEYDOWN
-					&& (e.key.keysym.sym == SDLK_ESCAPE || e.key.keysym.sym == SDLK_q))) {
+			if (e.type == SDL_QUIT) {
 				rodando = 0;
-			} else if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_SPACE) {
-				pausado = !pausado;
-				prazo = agora();
+			} else if (e.type == SDL_KEYDOWN) {
+				SDL_Keycode k = e.key.keysym.sym;
+
+				if (k == SDLK_ESCAPE || k == SDLK_q) {
+					rodando = 0;
+				} else if (k == SDLK_SPACE) {
+					pausado = !pausado;
+					prazo = agora();
+				} else if (k == SDLK_LEFT || k == SDLK_RIGHT) {
+					int delta = k == SDLK_RIGHT ? SALTO_FRAMES : -SALTO_FRAMES;
+					int alvo = calcular_salto(frame, delta, total, o->laco);
+
+					produtor_reposicionar(p, alvo, direcao);
+					proximo = alvo;
+					forcar_frame = 1;
+					prazo = agora();
+				} else if (k == SDLK_HOME || k == SDLK_0) {
+					produtor_reposicionar(p, 0, direcao);
+					proximo = 0;
+					forcar_frame = 1;
+					prazo = agora();
+				} else if (k == SDLK_r) {
+					int alvo;
+
+					direcao = -direcao;
+					alvo = calcular_salto(frame, direcao, total, o->laco);
+					produtor_reposicionar(p, alvo, direcao);
+					proximo = alvo;
+					prazo = agora();
+				} else if (k == SDLK_PLUS || k == SDLK_EQUALS || k == SDLK_KP_PLUS) {
+					fps_atual = fps_atual == 0 ? 30 : fps_atual + 5;
+					if (fps_atual > OPCOES_MAX_FPS)
+						fps_atual = OPCOES_MAX_FPS;
+					periodo = 1.0 / fps_atual;
+				} else if (k == SDLK_MINUS || k == SDLK_KP_MINUS) {
+					fps_atual = fps_atual == 0 ? 25 : fps_atual - 5;
+					if (fps_atual < 5)
+						fps_atual = 5;
+					periodo = 1.0 / fps_atual;
+				} else if (k == SDLK_f) {
+					filtro = (filtro + 1) % TOTAL_FILTROS;
+					forcar_frame = 1;
+					prazo = agora();
+				} else if (k >= SDLK_1 && k <= SDLK_4) {
+					filtro = (int)(k - SDLK_1);
+					forcar_frame = 1;
+					prazo = agora();
+				}
 			} else if (e.type == SDL_WINDOWEVENT) {
 				redesenhar = 1;
 			}
@@ -208,10 +359,10 @@ static int reproduzir(const Opcoes *o, Produtor *p, Tela *t)
 		if (!rodando)
 			break;
 		t0 = agora();
-		if (!pausado && t0 >= prazo) {
+		if ((!pausado && t0 >= prazo) || forcar_frame) {
 			const unsigned char *quadro;
 			int n;
-			SituacaoProdutor s = produtor_proximo(p, 5, &quadro, &n);
+			SituacaoProdutor s = produtor_proximo(p, forcar_frame ? -1 : 5, &quadro, &n);
 			double t1 = agora();
 
 			espera += t1 - t0;
@@ -223,8 +374,8 @@ static int reproduzir(const Opcoes *o, Produtor *p, Tela *t)
 				break;
 			}
 			if (s == PRODUTOR_PRONTO) {
-				int ok = SDL_UpdateYUVTexture(t->textura, NULL, quadro, o->largura,
-						quadro + y, o->largura / 2, quadro + y + y / 4, o->largura / 2) == 0;
+				int ok = atualizar_textura(t->textura, quadro, aux,
+						o->largura, y, filtro);
 
 				produtor_liberar(p);
 				if (!ok) {
@@ -233,10 +384,11 @@ static int reproduzir(const Opcoes *o, Produtor *p, Tela *t)
 					break;
 				}
 				frame = n;
-				proximo = (n + 1) % total;
+				proximo = calcular_salto(n, direcao, total, o->laco);
 				exibidos++;
 				desde_marco++;
 				redesenhar = 1;
+				forcar_frame = 0;
 				prazo += periodo;
 				if (prazo < t1)
 					prazo = t1 + periodo;
@@ -259,11 +411,15 @@ static int reproduzir(const Opcoes *o, Produtor *p, Tela *t)
 			redesenhar = 0;
 		}
 		if (agora() - marco >= 1.0) {
-			char titulo[128];
+			char titulo[192];
 			double dt = agora() - marco;
 
-			snprintf(titulo, sizeof titulo, "Player B+ | frame %d/%d | %.1f fps%s",
-					frame + 1, total, desde_marco / dt, pausado ? " | pausado" : "");
+			snprintf(titulo, sizeof titulo,
+					"Player B+ | frame %d/%d | %.1f fps (alvo %d) | %s%s%s",
+					frame + 1, total, desde_marco / dt, fps_atual,
+					NOMES_FILTROS[filtro],
+					direcao < 0 ? " | REV" : "",
+					pausado ? " | pausado" : "");
 			SDL_SetWindowTitle(t->janela, titulo);
 			marco = agora();
 			desde_marco = 0;
@@ -275,14 +431,17 @@ static int reproduzir(const Opcoes *o, Produtor *p, Tela *t)
 	}
 	{
 		double dt = agora() - inicio;
+		long long hits = 0, misses = 0;
 
+		produtor_estatisticas_cache(p, &hits, &misses);
 		printf("%d frames exibidos em %.2f s: %.1f fps (meta: ", exibidos, dt,
 				dt > 0 ? exibidos / dt : 0.0);
-		if (o->fps > 0)
-			printf("%d fps)", o->fps);
+		if (fps_atual > 0)
+			printf("%d fps)", fps_atual);
 		else
 			printf("sem limite)");
-		printf("; %.2f s esperando frames da B+\n", espera);
+		printf("; %.2f s esperando frames da B+; cache LRU: %lld hits, %lld misses\n",
+				espera, hits, misses);
 	}
 	return status;
 }
@@ -293,11 +452,13 @@ int main(int argc, char **argv)
 	const char *erro = opcoes_ler(argc, argv, &o);
 	Tela tela = {NULL, NULL, NULL};
 	Produtor *p;
+	unsigned char *aux;
 	int status = 1;
 
 	if (erro) {
 		fprintf(stderr, "%s\n", erro);
-		fprintf(stderr, USO, argv[0], OPCOES_THREADS_PADRAO, OPCOES_BUFFER_PADRAO);
+		fprintf(stderr, USO, argv[0], OPCOES_THREADS_PADRAO,
+				OPCOES_BUFFER_PADRAO, OPCOES_CACHE_PADRAO);
 		return 2;
 	}
 	p = produtor_abrir(o.dados, o.raiz, o.largura, o.altura, o.threads, o.buffer, 0, o.laco);
@@ -306,17 +467,30 @@ int main(int argc, char **argv)
 				o.dados, o.raiz, o.largura, o.altura);
 		return 1;
 	}
-	printf("%s: %d frames %dx%d, %d threads, buffer de %d frames\n", o.dados,
-			produtor_total_frames(p), o.largura, o.altura, o.threads, o.buffer);
+	if (!produtor_definir_cache(p, o.cache)) {
+		fprintf(stderr, "falha ao alocar cache LRU de %d frames\n", o.cache);
+		produtor_fechar(p);
+		return 1;
+	}
+	aux = malloc(produtor_tamanho_frame(p));
+	if (!aux) {
+		fprintf(stderr, "falha ao alocar buffer auxiliar de frame\n");
+		produtor_fechar(p);
+		return 1;
+	}
+	printf("%s: %d frames %dx%d, %d threads, buffer %d, cache LRU %d\n", o.dados,
+			produtor_total_frames(p), o.largura, o.altura, o.threads, o.buffer, o.cache);
 	if (SDL_Init(SDL_INIT_VIDEO) != 0) {
 		fprintf(stderr, "SDL_Init falhou: %s\n", SDL_GetError());
+		free(aux);
 		produtor_fechar(p);
 		return 1;
 	}
 	if (abrir_tela(&tela, o.largura, o.altura))
-		status = reproduzir(&o, p, &tela);
+		status = reproduzir(&o, p, &tela, aux);
 	fechar_tela(&tela);
 	SDL_Quit();
+	free(aux);
 	produtor_fechar(p);
 	return status;
 }

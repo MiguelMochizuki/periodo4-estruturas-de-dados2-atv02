@@ -5,7 +5,7 @@ SANITIZE = -fsanitize=address,undefined -fno-sanitize-recover=all
 
 HEADERS = $(wildcard include/*.h)
 LIB = src/bmais.c src/pilha.c src/video_bmais.c src/gerador.c
-PLAYER_SRC = src/player.c src/opcoes.c src/produtor.c src/video_bmais.c src/bmais.c src/pilha.c
+PLAYER_SRC = src/player.c src/opcoes.c src/produtor.c src/cache.c src/video_bmais.c src/bmais.c src/pilha.c
 BENCH_FRAMES ?= 10
 
 # SDL2 só é consultada ao compilar o player (variáveis recursivas, avaliadas no uso).
@@ -23,10 +23,11 @@ all: build/recuperar build/gerar_teste build/bench_obter_frame build/player
 
 # O último passo roda o player sem janela (driver dummy da SDL) numa B+ sintética,
 # dando mais de duas voltas no vídeo e salvando a tela do primeiro frame.
-test: build/test_video_bmais build/test_bmais_faixa build/test_recuperador build/test_produtor build/test_opcoes build/player build/gerar_teste
+test: build/test_video_bmais build/test_bmais_faixa build/test_recuperador build/test_cache build/test_produtor build/test_opcoes build/player build/gerar_teste
 	./build/test_video_bmais
 	./build/test_bmais_faixa
 	./build/test_recuperador
+	./build/test_cache
 	./build/test_produtor
 	./build/test_opcoes
 	./build/gerar_teste build/fumaca.dat build/fumaca_raiz.dat 64 36 40
@@ -61,17 +62,21 @@ build/test_recuperador: tests/test_recuperador.c src/recuperador.c src/gerador.c
 	mkdir -p build
 	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_recuperador.c src/recuperador.c src/gerador.c src/bmais.c src/pilha.c
 
+build/test_cache: tests/test_cache.c src/cache.c $(HEADERS)
+	mkdir -p build
+	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_cache.c src/cache.c
+
 build/test_opcoes: tests/test_opcoes.c src/opcoes.c $(HEADERS)
 	mkdir -p build
 	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_opcoes.c src/opcoes.c
 
-build/test_produtor: tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
+build/test_produtor: tests/test_produtor.c src/produtor.c src/cache.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
 	mkdir -p build
-	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c -pthread
+	$(CC) $(CFLAGS) $(SANITIZE) -o $@ tests/test_produtor.c src/produtor.c src/cache.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c -pthread
 
-build/test_produtor_tsan: tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
+build/test_produtor_tsan: tests/test_produtor.c src/produtor.c src/cache.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c $(HEADERS)
 	mkdir -p build
-	$(CC) $(CFLAGS) -O1 -fsanitize=thread -o $@ tests/test_produtor.c src/produtor.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c -pthread
+	$(CC) $(CFLAGS) -O1 -fsanitize=thread -o $@ tests/test_produtor.c src/produtor.c src/cache.c src/video_bmais.c src/gerador.c src/bmais.c src/pilha.c -pthread
 
 build/player: $(PLAYER_SRC) $(HEADERS)
 	mkdir -p build
