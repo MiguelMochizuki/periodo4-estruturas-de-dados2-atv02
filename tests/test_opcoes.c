@@ -28,6 +28,18 @@ static void so_arquivos_usa_os_padroes(void)
 	assert(o.buffer == OPCOES_BUFFER_PADRAO);
 	assert(o.cache == OPCOES_CACHE_PADRAO);
 	assert(o.frames == 0 && o.laco == 1 && o.captura == NULL);
+	assert(o.moldura == 0);
+}
+
+/* -j troca a barra de título própria pela moldura do sistema. */
+static void moldura_do_sistema(void)
+{
+	Opcoes o;
+
+	assert(LER(&o, "-j", "d", "r") == NULL);
+	assert(o.moldura == 1);
+	assert(LER(&o, "d", "r", "-j", "-s") == NULL);
+	assert(o.moldura == 1 && o.laco == 0);
 }
 
 static void posicionais_completos(void)
@@ -98,6 +110,7 @@ int main(void)
 	so_arquivos_usa_os_padroes();
 	posicionais_completos();
 	opcoes_antes_e_depois_dos_posicionais();
+	moldura_do_sistema();
 	fps_zero_e_sem_limite();
 	invalidos_dao_mensagem();
 	puts("ok");

@@ -81,6 +81,7 @@ static void padroes(Opcoes *o)
 	o->frames = 0;
 	o->laco = 1;
 	o->captura = NULL;
+	o->moldura = 0;
 }
 
 const char *opcoes_ler(int argc, char **argv, Opcoes *o)
@@ -95,6 +96,8 @@ const char *opcoes_ler(int argc, char **argv, Opcoes *o)
 
 		if (strcmp(a, "-s") == 0) {
 			o->laco = 0;
+		} else if (strcmp(a, "-j") == 0) {
+			o->moldura = 1;
 		} else if (strcmp(a, "-t") == 0 || strcmp(a, "-b") == 0
 				|| strcmp(a, "-m") == 0 || strcmp(a, "-n") == 0
 				|| strcmp(a, "-c") == 0) {
