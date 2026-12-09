@@ -18,6 +18,13 @@ Grupo: Miguel Mochizuki, Leudo Neto e Arthur Farias. Meta: nota 10.
   módulos `produtor` e `opcoes`) e o `Makefile` com `make test`, `make bench`,
   `make play` e `make tsan`, o cache hash/LRU com os extras do player (`cache`)
   e a leitura em lote (`lote`).
+- O player tem interface própria: janela sem a moldura do sistema, barra de título
+  escura e painel de controles abaixo do vídeo (`interface`, a geometria, testada
+  sem SDL; `painel`, o desenho). Botões de início, voltar e avançar 15 quadros,
+  tocar/pausar, reverso, fps - e +, filtro e tela cheia; a linha do tempo pula
+  para o quadro clicado. A fonte Inter vai embutida em `fonte_dados.c` (gerado
+  por `tools/gerar_fonte.py`; licença em `docs/fonte_licenca.txt`), sem nova
+  dependência. Com `-j`, a janela usa a moldura do sistema.
 - O `arquivo.dat` (vídeo real) não é versionado. Baixe-o e coloque em `docs/`,
   junto do `docs/raizABM.dat` (índice do nó raiz, já versionado).
 - Validação com o `arquivo.dat` real: 300 frames (10 s); o `recuperar` escreve
@@ -108,8 +115,11 @@ fumaça do player sem janela; `make tsan` roda os testes do produtor com
 ThreadSanitizer. `make` constrói `build/recuperar dados raiz saida`,
 `build/gerar_teste`, o benchmark e `build/player`. `make play` reproduz
 `docs/arquivo.dat`: `DADOS=` e `RAIZ=` trocam os caminhos e `PLAYER_ARGS=` passa
-opções, como `PLAYER_ARGS="-t 8"` (`build/player` sem argumentos mostra o uso;
-no player, espaço pausa e Esc ou q sai). `make bench` gera (uma vez) uma B+
+opções, como `PLAYER_ARGS="-t 8"` (`build/player` sem argumentos mostra o uso).
+No player, tudo funciona pelos botões ou pelo teclado: espaço pausa, setas pulam
+15 quadros, Home volta ao início, r inverte, + e - mudam o fps, 1 a 4 ou f trocam
+o filtro, F11 ou clique duplo no vídeo alternam a tela cheia, Esc sai da tela
+cheia (ou do player) e q sai. `make bench` gera (uma vez) uma B+
 sintética 4K em `build/bench.dat` (`BENCH_FRAMES`, padrão 10) e mede
 `obter_frame`. Dependências: `gcc`, `make` e SDL2 (`libsdl2-dev`; no macOS,
 `brew install sdl2`).

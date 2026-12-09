@@ -27,14 +27,15 @@ typedef struct {
 	int frames;		/**< sai depois de exibir esse número de frames (-n); 0 é sem limite */
 	int laco;		/**< 1 volta ao início no fim; 0 (-s) toca uma vez e sai */
 	const char *captura;	/**< BMP para salvar a tela do primeiro frame exibido (-c), ou NULL */
+	int moldura;		/**< 1 (-j) usa a moldura do sistema em vez da barra de título própria */
 } Opcoes;
 
 /**
  * @brief Lê argv no formato [opções] dados raiz [largura altura [fps]].
  *
  * Opções: -t threads, -b frames do buffer, -m frames no cache LRU,
- * -n frames a exibir, -c captura.bmp e -s (sem laço). Podem vir antes ou
- * depois dos argumentos posicionais.
+ * -n frames a exibir, -c captura.bmp, -s (sem laço) e -j (moldura do sistema).
+ * Podem vir antes ou depois dos argumentos posicionais.
  *
  * @param argc quantidade de argumentos, como em main
  * @param argv argumentos, como em main; as strings não são copiadas
